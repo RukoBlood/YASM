@@ -20,6 +20,7 @@ and runs `ru.progrevgoev.yasm.render.SmokeTestRunner`, which invokes every test.
 | `Phase2SmokeTest` | PNG dimension validation, data URIs, inline and external images, path-escape rejection, `GltfTexture` accessors. |
 | `Phase3SmokeTest` | Default pose, hierarchy propagation, rotation, local matrix agreement with jGLTF, animation sampling, reset, clip switching, independent instances, matrix nodes, float-range validation, skinning matrices, invalid input and failed-animation atomicity. |
 | `Phase4SmokeTest` | Unskinned primitives, blended weights, weight normalization, zero weights, normal rotation, palette snapshot/copy, byte and short joint packing, multiple skins, invalid bindings, and the glTF rule that the skinned mesh node transform is ignored. |
+| `Phase5SmokeTest` | Model visibility toggling, node subtree inheritance, independent material visibility, multiple instances, scene selection, duplicate roots, invalid indices, hierarchy cycles and model immutability. |
 
 The tests build `GltfModel` instances directly, so they do not need asset files.
 Phase 2 reflection calls the private image helpers of `GltfModelLoader`; keep
@@ -31,4 +32,8 @@ their names and signatures in sync with the loader.
 - Skinning matrices are in model space: `globalJointTransform * inverseBindMatrix`.
 - The transform of a node that instances a skinned mesh is deliberately ignored,
   as required by glTF 2.0.
+- Visibility is resolved from independent model, node and material layers. A
+  hidden node hides its subtree; a visible child does not cancel a hidden parent.
+- `YasmModelRenderer.buildRenderList` is the renderer-side visibility filter.
+  Keep its scene selection and traversal order stable.
 - Add a regression test for every audit finding that changes runtime behavior.

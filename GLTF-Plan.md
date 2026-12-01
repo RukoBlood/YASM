@@ -110,6 +110,8 @@ The repository currently contains:
 - `SkeletonPose`
 - `SkinnedPrimitive`
 - `SkinningPalette`
+- `ModelInstance`
+- `ModelVisibility`
 - `YasmModelRenderer`
 - `AnimationController`
 - `MaterialOverrides`
@@ -155,6 +157,17 @@ The pose owns only CPU data. `applyAnimation` restores the model's default trans
 Skinning matrices and reference-deformed vertices are in model space. glTF 2.0 requires the transform of the node that instances a skinned mesh to be ignored, so the palette must not be multiplied by that transform. Reproducible smoke tests live in `tests/` and run with `gradlew runSmokeTests`.
 
 GPU buffer creation, shader binding and draw submission remain part of Phase 6.
+
+### 2.9. Runtime Visibility
+
+- [x] Model, node and material visibility layers.
+- [x] Node visibility inherited by the whole subtree.
+- [x] Material visibility independent from node visibility.
+- [x] Visibility overrides owned by a per-instance runtime state.
+- [x] Renderer-side visibility-filtered draw list.
+- [x] Source `GltfModel` data remains immutable.
+
+`ModelInstance` owns one `SkeletonPose` and one `ModelVisibility` per character. `YasmModelRenderer.buildRenderList` traverses the selected scene, skips hidden subtrees and emits only primitives whose model, node and material are all visible. GPU upload and actual draw submission remain Phase 6.
 
 ---
 
@@ -334,32 +347,30 @@ CPU skinning may be implemented temporarily for testing or debugging, but should
 ## Phase 5 — Visibility System
 
 **Priority:** Medium  
-**Status:** Partially implemented
+**Status:** Implemented (CPU visibility and renderer draw-list integration; GPU draw submission remains Phase 6)
 
-The repository already contains `MaterialOverrides`, which provides a basic visibility override map.
-
-It must be integrated into the model instance and renderer.
+`MaterialOverrides` now stores named material/group overrides inside `ModelVisibility`. `ModelInstance` owns one visibility state per character, and `YasmModelRenderer.buildRenderList` applies it before Phase 6 uploads and draws anything.
 
 ### Required Visibility Levels
 
 #### Model Visibility
 
-- [ ] Hide the entire model.
-- [ ] Show the entire model.
-- [ ] Preserve other visibility overrides when toggling model visibility.
+- [x] Hide the entire model.
+- [x] Show the entire model.
+- [x] Preserve other visibility overrides when toggling model visibility.
 
 #### Node Visibility
 
-- [ ] Hide individual nodes.
-- [ ] Show individual nodes.
-- [ ] Handle child nodes appropriately.
-- [ ] Allow individual body parts or clothing parts to be hidden independently.
+- [x] Hide individual nodes.
+- [x] Show individual nodes.
+- [x] Handle child nodes appropriately.
+- [x] Allow individual body parts or clothing parts to be hidden independently.
 
 #### Material Visibility
 
-- [ ] Hide all primitives using a specified material.
-- [ ] Show all primitives using a specified material.
-- [ ] Ensure material visibility does not replace node visibility.
+- [x] Hide all primitives using a specified material.
+- [x] Show all primitives using a specified material.
+- [x] Ensure material visibility does not replace node visibility.
 
 ### Important Design Requirement
 
@@ -369,13 +380,23 @@ For example, hiding a material may hide several different body parts that share 
 
 The implementation must define and consistently apply visibility inheritance rules.
 
+### Inheritance Rules
+
+1. Model visibility has the highest priority. A hidden model renders no primitives, but node and material overrides are retained.
+2. A node is effectively visible only when the model, the node itself and every ancestor are visible. Showing a child does not cancel a hidden parent; clear the parent override instead.
+3. Material visibility is an independent layer. A primitive is visible only when its node is effectively visible and its material is visible.
+4. Material overrides may be addressed by material index, material name or logical group. An index override is more specific and wins over a name override.
+5. Visibility is runtime state. It never removes primitives, changes node lists or mutates `GltfModel`.
+
 ### Acceptance Criteria
 
-- Entire models can be hidden and shown.
-- Individual model parts can be hidden and shown.
-- Materials can be hidden and shown.
-- Multiple visibility overrides can coexist.
-- Visibility changes do not modify the original model data.
+- [x] Entire models can be hidden and shown.
+- [x] Individual model parts can be hidden and shown.
+- [x] Materials can be hidden and shown.
+- [x] Multiple visibility overrides can coexist.
+- [x] Visibility changes do not modify the original model data.
+
+**Implementation note:** `ModelVisibility` resolves node visibility by walking the `parentIndex` chain, detects cycles and invalid parent indices, and keeps model/node/material overrides in separate maps. `MaterialOverrides` remains the named material/group store; index overrides live next to it. `ModelInstance` couples a model with its own `SkeletonPose` and `ModelVisibility`, rejecting poses or visibility states that belong to another model. `YasmModelRenderer.buildRenderList` uses the default scene (scene 0 when the asset does not declare one, or every root node when the model has no scenes), traverses depth-first in source order, skips hidden subtrees and returns the primitives that Phase 6 will upload and draw. Phase 5 tests cover model toggling, subtree inheritance, material/node independence, multiple instances, scene selection and invalid indices.
 
 ---
 
@@ -748,6 +769,24 @@ Reconciled `GLTF-Implementation-Notes.md` with the current Phase 3/4 code.
 - Verified with `gradlew runSmokeTests --offline` and `gradlew build --offline`.
 
 **Not done in this phase:** inverse-transpose normal transformation for non-uniform scale, GPU buffer creation and renderer integration remain future work.
+
+### 2026-12-01 — Phase 5: Visibility System
+
+Implemented renderer-independent runtime visibility and wired it into the renderer's draw-list assembly.
+
+- Added `ModelVisibility`, which owns model, node and material overrides for one model instance:
+  - model visibility has the highest priority and preserves node/material overrides when toggled;
+  - node visibility is inherited through the `parentIndex` chain, so hiding a node hides its whole subtree and showing a child cannot override a hidden parent;
+  - material visibility is an independent layer, addressed by material index, material name or logical group; an index override wins over a name override;
+  - invalid indices, parent cycles and invalid parent indices fail with descriptive exceptions.
+- Extended `MaterialOverrides` with `hasOverride`, `remove`, `snapshot` and key validation while preserving the existing `setVisible` / `isVisible` / `clear` API.
+- Added `ModelInstance`, the runtime owner of a shared `GltfModel`, one `SkeletonPose` and one `ModelVisibility`. It rejects poses or visibility states created for a different model.
+- Added `YasmModelRenderer.buildRenderList(ModelInstance)`, which traverses the default scene (scene 0 when absent, or every root node when the model has no scenes), skips hidden subtrees and returns only visible primitives. Phase 6 will upload and draw this list.
+- Visibility never mutates `GltfModel`; multiple instances of one model keep independent overrides and poses.
+- Added `Phase5SmokeTest` covering model toggling, subtree inheritance, material/node independence, multiple instances, scene selection, duplicate roots, invalid indices, cycles and model immutability.
+- Verified with `gradlew runSmokeTests --offline` and `gradlew build --offline`.
+
+**Not done in this phase:** actual GPU draw submission, per-material render passes and PS1-style visibility-dependent effects remain Phase 6 work. No Blender-exported model has been tested yet.
 
 ---
 
