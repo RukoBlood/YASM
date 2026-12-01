@@ -20,6 +20,12 @@ import java.util.Objects;
  *
  * <pre>skinningMatrix = globalJointTransform * inverseBindMatrix</pre>
  *
+ * <p>Skinning matrices are expressed in model space: they map a bind-pose
+ * vertex into the current pose without applying the transform of the skinned
+ * mesh node. This follows the glTF 2.0 rule that only joint transforms affect
+ * a skinned mesh. A renderer must therefore ignore the mesh node transform for
+ * skinned primitives and must not multiply the palette by it.</p>
+ *
  * <p>This class is not thread-safe. It is intended to be owned by a runtime
  * model instance and updated on the render thread.</p>
  */
@@ -114,29 +120,41 @@ public final class SkeletonPose {
 
     /** Restores every node transform to the model's default values and updates the pose. */
     public void reset() {
-        List<GltfModel.Node> nodes = model.nodes();
-
-        for (int i = 0; i < nodes.size(); i++) {
-            GltfModel.Node node = nodes.get(i);
-
-            System.arraycopy(node.translation(), 0, translations, i * 3, 3);
-            System.arraycopy(node.rotation(), 0, rotations, i * 4, 4);
-            System.arraycopy(node.scale(), 0, scales, i * 3, 3);
-        }
-
+        resetTransformsToDefault();
         update();
     }
 
     /**
      * Samples every channel of the animation at {@code time} and rebuilds the pose.
-     * Morph weight channels are ignored because morph targets are out of scope.
+     *
+     * <p>Every node is restored to the model's default transform before the
+     * animation channels are applied. This makes a clip self-contained: a node
+     * that the clip does not target keeps its default transform instead of
+     * retaining a value from a previously played clip.</p>
+     *
+     * <p>Morph weight channels are ignored because morph targets are out of
+     * scope.</p>
      */
     public void applyAnimation(GltfModel.Animation animation, float time) {
         Objects.requireNonNull(animation, "animation");
         requireFiniteTime(time);
 
-        for (GltfModel.AnimationChannel channel : animation.channels()) {
-            applyChannelInternal(channel, time);
+        List<GltfModel.AnimationChannel> channels = animation.channels();
+        float[][] sampledValues = new float[channels.size()][];
+
+        // Validate and sample every channel first, so an invalid channel cannot
+        // leave the pose half-updated.
+        for (int i = 0; i < channels.size(); i++) {
+            sampledValues[i] = sampleChannel(channels.get(i), time);
+        }
+
+        resetTransformsToDefault();
+
+        for (int i = 0; i < channels.size(); i++) {
+            float[] value = sampledValues[i];
+            if (value != null) {
+                applySampledValue(channels.get(i), value);
+            }
         }
 
         update();
@@ -227,7 +245,30 @@ public final class SkeletonPose {
         return Arrays.copyOfRange(skinningMatrices[skinIndex], offset, offset + 16);
     }
 
+    private void resetTransformsToDefault() {
+        List<GltfModel.Node> nodes = model.nodes();
+
+        for (int i = 0; i < nodes.size(); i++) {
+            GltfModel.Node node = nodes.get(i);
+
+            System.arraycopy(node.translation(), 0, translations, i * 3, 3);
+            System.arraycopy(node.rotation(), 0, rotations, i * 4, 4);
+            System.arraycopy(node.scale(), 0, scales, i * 3, 3);
+        }
+    }
+
     private void applyChannelInternal(GltfModel.AnimationChannel channel, float time) {
+        float[] value = sampleChannel(channel, time);
+        if (value != null) {
+            applySampledValue(channel, value);
+        }
+    }
+
+    /**
+     * Validates a channel and samples it at {@code time}. Returns {@code null}
+     * for channels that are intentionally ignored, such as morph weights.
+     */
+    private float[] sampleChannel(GltfModel.AnimationChannel channel, float time) {
         int nodeIndex = channel.nodeIndex();
         if (nodeIndex < 0 || nodeIndex >= model.nodeCount()) {
             throw new IllegalArgumentException(
@@ -239,7 +280,7 @@ public final class SkeletonPose {
 
         if ("weights".equals(path)) {
             // Morph targets are out of scope for YASM.
-            return;
+            return null;
         }
 
         if (matrixNodes[nodeIndex]) {
@@ -249,23 +290,28 @@ public final class SkeletonPose {
         }
 
         float[] value = GltfAnimationSampler.sample(channel, time);
+        requireComponents(value, componentCount(path), path);
+        return value;
+    }
 
-        switch (path) {
-            case "translation" -> {
-                requireComponents(value, 3, path);
-                System.arraycopy(value, 0, translations, nodeIndex * 3, 3);
-            }
-            case "rotation" -> {
-                requireComponents(value, 4, path);
-                System.arraycopy(value, 0, rotations, nodeIndex * 4, 4);
-            }
-            case "scale" -> {
-                requireComponents(value, 3, path);
-                System.arraycopy(value, 0, scales, nodeIndex * 3, 3);
-            }
+    private void applySampledValue(GltfModel.AnimationChannel channel, float[] value) {
+        int nodeIndex = channel.nodeIndex();
+
+        switch (channel.path()) {
+            case "translation" -> System.arraycopy(value, 0, translations, nodeIndex * 3, 3);
+            case "rotation" -> System.arraycopy(value, 0, rotations, nodeIndex * 4, 4);
+            case "scale" -> System.arraycopy(value, 0, scales, nodeIndex * 3, 3);
             default -> throw new IllegalArgumentException(
-                    "Unsupported animation path: " + path);
+                    "Unsupported animation path: " + channel.path());
         }
+    }
+
+    private static int componentCount(String path) {
+        return switch (path) {
+            case "translation", "scale" -> 3;
+            case "rotation" -> 4;
+            default -> throw new IllegalArgumentException("Unsupported animation path: " + path);
+        };
     }
 
     private void updateSkinningMatrices() {
@@ -410,7 +456,12 @@ public final class SkeletonPose {
     private static float[] toFloats(double[] values) {
         float[] result = new float[values.length];
         for (int i = 0; i < values.length; i++) {
-            result[i] = (float) values[i];
+            double value = values[i];
+            if (!Double.isFinite(value) || Math.abs(value) > Float.MAX_VALUE) {
+                throw new IllegalArgumentException(
+                        "Local transform contains a value outside the float range at index " + i);
+            }
+            result[i] = (float) value;
         }
         return result;
     }

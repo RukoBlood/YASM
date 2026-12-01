@@ -12,6 +12,11 @@ import java.util.Objects;
  * source skin's {@code joints} array, which is also the order used by
  * {@code JOINTS_0} indices.</p>
  *
+ * <p>Matrices are expressed in model space, following the glTF 2.0 rule that
+ * only joint transforms affect a skinned mesh. The transform of the node that
+ * instances the mesh is deliberately not included, so a renderer must not
+ * multiply these matrices by the mesh node transform.</p>
+ *
  * <p>The palette is a snapshot: create a new one after the pose changes. This
  * keeps CPU pose evaluation independent of GPU buffer upload.</p>
  */

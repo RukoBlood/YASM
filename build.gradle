@@ -59,6 +59,29 @@ dependencies {
     implementation 'de.javagl:jgltf-model:3.0.1'
 }
 
+// Dependency-free smoke tests. Plain main methods keep them runnable with the
+// offline Gradle cache, where JUnit is not available.
+sourceSets {
+    smokeTest {
+        java.srcDir 'tests/java'
+        compileClasspath = sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath = output + sourceSets.main.runtimeClasspath
+    }
+}
+
+tasks.register('runSmokeTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the glTF pipeline smoke tests in tests/java.'
+    dependsOn tasks.named('smokeTestClasses')
+    classpath = sourceSets.smokeTest.runtimeClasspath
+    mainClass = 'ru.progrevgoev.yasm.render.SmokeTestRunner'
+}
+
+// Keep the smoke tests compiling during a normal build, but run them explicitly.
+tasks.named('check') {
+    dependsOn tasks.named('smokeTestClasses')
+}
+
 sourceSets.main.resources.srcDir 'src/generated/resources'
 sourceSets.main.resources.srcDir 'src/main/templates'
 

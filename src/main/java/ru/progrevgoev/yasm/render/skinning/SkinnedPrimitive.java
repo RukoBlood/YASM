@@ -24,8 +24,15 @@ import java.util.Objects;
  * }
  * </pre>
  *
+ * <p>The resulting positions are in model space and deliberately do not
+ * include the transform of the node that instances the mesh. glTF 2.0 applies
+ * only joint transforms to skinned geometry; the mesh node transform MUST be
+ * ignored. A renderer must follow the same rule for skinned primitives.</p>
+ *
  * <p>Normals use the upper-left 3x3 part of the blended skinning matrix and are
- * re-normalized. This matches the usual real-time skinning approximation.</p>
+ * re-normalized. This matches the usual real-time skinning approximation; it is
+ * exact for rigid transforms and an intentional approximation under
+ * non-uniform scale.</p>
  *
  * <p>YASM supports one set of four joint influences per vertex
  * ({@code JOINTS_0}/{@code WEIGHTS_0}). Additional influence sets are out of

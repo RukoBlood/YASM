@@ -2,6 +2,7 @@
 build/
 out/
 runs/
+logs/
 .idea/
 *.iml
 .DS_Store

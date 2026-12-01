@@ -139,7 +139,7 @@ GPU upload and filtering application remain part of Phase 6.
 - [x] Skinning matrix calculation from global joint transforms and inverse bind matrices.
 - [x] Independent pose instances for the same model.
 
-The pose owns only CPU data. Phase 4 builds GPU-ready skinning data on top of it; actual GPU upload remains Phase 6.
+The pose owns only CPU data. `applyAnimation` restores the model's default transforms before applying a clip, so clips cannot leak unanimated channels into each other. Phase 4 builds GPU-ready skinning data on top of it; actual GPU upload remains Phase 6.
 
 ### 2.8. Skinning Data
 
@@ -151,6 +151,8 @@ The pose owns only CPU data. Phase 4 builds GPU-ready skinning data on top of it
 - [x] Reference CPU deformation for positions and normals.
 - [x] Leave zero-weight vertices in bind pose.
 - [x] Render unskinned primitives without deformation.
+
+Skinning matrices and reference-deformed vertices are in model space. glTF 2.0 requires the transform of the node that instances a skinned mesh to be ignored, so the palette must not be multiplied by that transform. Reproducible smoke tests live in `tests/` and run with `gradlew runSmokeTests`.
 
 GPU buffer creation, shader binding and draw submission remain part of Phase 6.
 
@@ -290,7 +292,7 @@ The exact matrix conventions and multiplication order must be consistent through
 - The original model data remains unchanged.
 - Multiple instances of the same model can have different poses.
 
-**Implementation note:** `SkeletonPose` stores node translation/rotation/scale, local and global matrices, and per-skin skinning matrices in column-major order. Matrix-transform nodes are treated as fixed local matrices. Animation channels targeting `weights` are ignored because morph targets are out of scope. Rebuilding a pose recomputes all local matrices and propagates global transforms in parent-before-child order; the source `GltfModel` is never modified.
+**Implementation note:** `SkeletonPose` stores node translation/rotation/scale, local and global matrices, and per-skin skinning matrices in column-major order. Matrix-transform nodes are treated as fixed local matrices. Animation channels targeting `weights` are ignored because morph targets are out of scope. `applyAnimation` first validates and samples every channel, then restores the model's default transforms and applies the clip, so switching clips cannot leak stale values from channels the new clip does not animate; a failed clip leaves the previous pose unchanged. Matrix transforms whose finite `double` values do not fit into a finite `float` are rejected. Rebuilding a pose recomputes all local matrices and propagates global transforms in parent-before-child order; the source `GltfModel` is never modified.
 
 ---
 
@@ -325,7 +327,7 @@ CPU skinning may be implemented temporarily for testing or debugging, but should
 - Meshes with multiple primitives can be skinned.
 - Unskinned geometry still renders normally.
 
-**Implementation note:** `SkinnedPrimitive` binds a primitive to the skin of the node that instances it, validates every `JOINTS_0` index against the skin joint count and normalizes `WEIGHTS_0` defensively. `SkinningPalette` snapshots the column-major matrices produced by `SkeletonPose` and can copy them into a uniform buffer. The reference path deforms positions with a four-influence blend, transforms normals with the upper-left 3x3 part of the blended matrix and re-normalizes them, leaves zero-weight vertices in bind pose and copies unskinned primitives unchanged. A GPU vertex shader must implement the same formula. Actual buffer creation, shader binding and draw submission remain Phase 6 work because the renderer does not exist yet.
+**Implementation note:** `SkinnedPrimitive` binds a primitive to the skin of the node that instances it, validates every `JOINTS_0` index against the skin joint count and normalizes `WEIGHTS_0` defensively. `SkinningPalette` snapshots the column-major matrices produced by `SkeletonPose` and can copy them into a uniform buffer. The reference path deforms positions with a four-influence blend, transforms normals with the upper-left 3x3 part of the blended matrix and re-normalizes them, leaves zero-weight vertices in bind pose and copies unskinned primitives unchanged. A GPU vertex shader must implement the same formula. Skinning matrices and deformed vertices are in model space: the transform of the node that instances a skinned mesh is deliberately excluded, as required by glTF 2.0. Actual buffer creation, shader binding and draw submission remain Phase 6 work because the renderer does not exist yet.
 
 ---
 
@@ -733,6 +735,19 @@ Implemented the renderer-independent half of skeletal mesh deformation.
 - Verified with `gradlew build` and a hand-built smoke test covering unskinned copies, translation and blended weights, weight normalization, zero weights, normal rotation, palette snapshot/copy, byte and short joint packing, multiple independent skins and invalid bindings — all passed.
 
 **Not done in this phase:** actual GPU buffer creation, shader binding and draw submission remain Phase 6 work because `YasmModelRenderer` is still a stub. No Blender-exported skinned model has been tested yet.
+
+### 2026-12-01 — Audit Fixes and In-Repository Smoke Tests
+
+Reconciled `GLTF-Implementation-Notes.md` with the current Phase 3/4 code.
+
+- `SkeletonPose.applyAnimation` now validates and samples every channel before restoring the model's default transforms and applying the clip. Switching clips no longer leaks translation/rotation/scale values from channels that the new clip does not animate, and a malformed clip leaves the previous pose intact.
+- `SkeletonPose` now rejects matrix transforms whose finite `double` values do not fit into a finite `float` instead of silently producing `Infinity`.
+- Documented the skinning-space contract: `globalJointTransform * inverseBindMatrix` produces model-space matrices, and the transform of the node that instances a skinned mesh is ignored, as required by glTF 2.0. `SkeletonPose`, `SkinningPalette`, `SkinnedPrimitive` and this plan now state the same rule.
+- Documented that normal transformation uses the upper-left 3x3 part of the blended matrix; this is exact for rigid transforms and an intentional approximation under non-uniform scale.
+- Moved the Phase 2/3/4 smoke tests into `tests/` and added `gradlew runSmokeTests` (plain `main` methods, no JUnit dependency). Added regressions for clip switching, failed-animation atomicity, float overflow and skinned mesh node transform handling.
+- Verified with `gradlew runSmokeTests --offline` and `gradlew build --offline`.
+
+**Not done in this phase:** inverse-transpose normal transformation for non-uniform scale, GPU buffer creation and renderer integration remain future work.
 
 ---
 

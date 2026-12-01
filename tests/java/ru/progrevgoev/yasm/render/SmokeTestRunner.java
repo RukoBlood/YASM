@@ -1,0 +1,20 @@
+package ru.progrevgoev.yasm.render;
+
+/**
+ * Runs every dependency-free glTF smoke test.
+ *
+ * <p>The tests use plain {@code main} methods instead of JUnit so they can run
+ * with the offline Gradle cache used by this repository. Invoke them through
+ * {@code gradlew runSmokeTests}.</p>
+ */
+public final class SmokeTestRunner {
+    private SmokeTestRunner() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        Phase2SmokeTest.main(args);
+        Phase3SmokeTest.main(args);
+        Phase4SmokeTest.main(args);
+        System.out.println("All glTF smoke tests passed");
+    }
+}

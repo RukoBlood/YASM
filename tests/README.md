@@ -1,0 +1,34 @@
+# YASM glTF smoke tests
+
+Dependency-free regression tests for the glTF pipeline. They use plain `main`
+methods instead of JUnit because the repository is often built with an offline
+Gradle cache that does not contain JUnit.
+
+## Running
+
+```powershell
+.\gradlew runSmokeTests --offline
+```
+
+The `runSmokeTests` Gradle task compiles `tests/java` against the main source set
+and runs `ru.progrevgoev.yasm.render.SmokeTestRunner`, which invokes every test.
+
+## Coverage
+
+| Test | Covers |
+|---|---|
+| `Phase2SmokeTest` | PNG dimension validation, data URIs, inline and external images, path-escape rejection, `GltfTexture` accessors. |
+| `Phase3SmokeTest` | Default pose, hierarchy propagation, rotation, local matrix agreement with jGLTF, animation sampling, reset, clip switching, independent instances, matrix nodes, float-range validation, skinning matrices, invalid input and failed-animation atomicity. |
+| `Phase4SmokeTest` | Unskinned primitives, blended weights, weight normalization, zero weights, normal rotation, palette snapshot/copy, byte and short joint packing, multiple skins, invalid bindings, and the glTF rule that the skinned mesh node transform is ignored. |
+
+The tests build `GltfModel` instances directly, so they do not need asset files.
+Phase 2 reflection calls the private image helpers of `GltfModelLoader`; keep
+their names and signatures in sync with the loader.
+
+## Conventions
+
+- Matrices are column-major, matching glTF.
+- Skinning matrices are in model space: `globalJointTransform * inverseBindMatrix`.
+- The transform of a node that instances a skinned mesh is deliberately ignored,
+  as required by glTF 2.0.
+- Add a regression test for every audit finding that changes runtime behavior.
