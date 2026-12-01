@@ -332,5 +332,6 @@ public final class GltfModel {
         public int[] indices() { return indices.clone(); }
         public int vertexCount() { return positions.length / 3; }
         public boolean isSkinned() { return joints0.length != 0; }
+        public boolean hasTexCoords() { return texCoords0.length != 0; }
     }
 }

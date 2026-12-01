@@ -403,52 +403,52 @@ The implementation must define and consistently apply visibility inheritance rul
 ## Phase 6 — PS1-Style Renderer
 
 **Priority:** High  
-**Status:** Not implemented
+**Status:** Implemented (GPU backend complete; entity/model loading wiring and real Blender asset verification pending)
 
 Implement the custom renderer responsible for GPU resource management and draw submission.
 
-`YasmModelRenderer` should own GPU upload and rendering, not glTF parsing.
+`YasmModelRenderer` remains the renderer-independent traversal and material-classification layer; the client-only `YasmGltfRenderer` owns GPU upload and draw submission. Neither class parses glTF.
 
 ### Requirements
 
 #### Geometry
 
-- [ ] Upload vertex positions.
-- [ ] Upload normals.
-- [ ] Upload UV coordinates.
-- [ ] Upload indices.
-- [ ] Support multiple primitives.
-- [ ] Support multiple materials.
-- [ ] Manage GPU buffer lifetime.
+- [x] Upload vertex positions.
+- [x] Upload normals.
+- [x] Upload UV coordinates.
+- [x] Upload indices.
+- [x] Support multiple primitives.
+- [x] Support multiple materials.
+- [x] Manage GPU buffer lifetime.
 
 #### Materials and Textures
 
-- [ ] Bind the correct material for each primitive.
-- [ ] Bind the correct texture.
-- [ ] Apply base color factor.
-- [ ] Handle opaque materials.
-- [ ] Handle masked materials.
-- [ ] Handle blended materials.
-- [ ] Respect double-sided materials.
+- [x] Bind the correct material for each primitive.
+- [x] Bind the correct texture.
+- [x] Apply base color factor.
+- [x] Handle opaque materials.
+- [x] Handle masked materials.
+- [x] Handle blended materials.
+- [x] Respect double-sided materials.
 
 #### Animation
 
-- [ ] Receive skinning matrices.
-- [ ] Apply GPU skinning.
-- [ ] Render animated geometry.
+- [x] Receive skinning matrices.
+- [x] Apply GPU skinning.
+- [x] Render animated geometry.
 
 #### Visibility
 
-- [ ] Respect model visibility.
-- [ ] Respect node visibility.
-- [ ] Respect material visibility.
+- [x] Respect model visibility.
+- [x] Respect node visibility.
+- [x] Respect material visibility.
 
 #### PS1-Style Features
 
-- [ ] Nearest-neighbor texture filtering.
-- [ ] Perspective-correct texture coordinate interpolation (no affine texture mapping).
-- [ ] Retro-style rendering configuration.
-- [ ] Separate opaque and transparent rendering passes.
+- [x] Nearest-neighbor texture filtering.
+- [x] Perspective-correct texture coordinate interpolation (no affine texture mapping).
+- [x] Retro-style rendering configuration.
+- [x] Separate opaque and transparent rendering passes.
 
 ### Acceptance Criteria
 
@@ -458,6 +458,23 @@ Implement the custom renderer responsible for GPU resource management and draw s
 - Animated models render correctly.
 - Visibility overrides work correctly.
 - Renderer does not perform glTF parsing.
+
+**Implementation note:** `PackedPrimitive` and `PrimitivePacker` convert immutable model primitives into a GPU-friendly layout without Minecraft classes: positions stay floats, normals are normalized and quantized to signed bytes, UVs stay floats, weights are normalized per vertex, joint influences stay floats, non-indexed primitives receive sequential indices and `LINE_LOOP` is expanded to a line list. `POINTS` primitives are rejected because the PS1 pipeline draws triangles and lines only.
+
+`RenderPass`, `MaterialBinding`, `QueuedPrimitive`, `QueuedFrame` and `RenderQueue` classify visible primitives into opaque, masked and blended passes and sort each pass by texture, material and source order. This logic has no graphics context and is covered by `Phase6SmokeTest`.
+
+The client-only backend lives under `ru.progrevgoev.yasm.render.client`:
+
+- `GltfVertexFormat` registers custom float UV elements for four joint indices and four weights; the layout is position, UV0, normalized byte normal, one padding byte, joints and weights.
+- `GpuPrimitive` uploads one vertex buffer and one index buffer through `VertexBuffer` and supports every glTF primitive mode except points. Draws use the primitive's real OpenGL mode (`GL_TRIANGLES`, `GL_TRIANGLE_STRIP`, `GL_TRIANGLE_FAN`, `GL_LINES`, `GL_LINE_STRIP`), because Minecraft's `VertexFormat.Mode.LINES` is a quad-expansion mode intended for the vanilla line shader.
+- `GpuTexture` uploads PNG bytes through `DynamicTexture`, validates the decoded size against the loader's IHDR dimensions, applies nearest or source sampler filters and wrap modes, and releases the GL texture on close.
+- `GpuModel` uploads all textures and primitives of one immutable `GltfModel` once and shares them across instances. Individual upload failures are logged and skip only the affected resource.
+- `YasmGltfRenderer` builds the visible list, classifies passes, resolves materials, binds textures and submits draws. Opaque and masked passes write depth; blended geometry is drawn last with depth writes disabled. Render state is restored in a `finally` block so a failed draw cannot leak blend or depth settings into later rendering.
+- `YasmShaderRegistration` registers `yasm_gltf` through `RegisterShadersEvent`; the vertex shader performs four-influence GPU skinning with a 128-joint matrix array and the fragment shader applies base color, mask cutoff and blending.
+- Skinned primitives use model-space `globalJoint * inverseBind` palettes and deliberately ignore the transform of the node that instances the mesh, as required by glTF 2.0. Unskinned primitives use the node's global pose transform.
+- `Ps1RenderConfig` selects nearest-neighbour filtering (the default) or the source sampler filters. GLSL's default perspective-correct interpolation is used; affine texture mapping is not implemented.
+
+**Not done in this phase:** no entity renderer or runtime model-loading manager is wired yet, no Blender-exported model with real textures or skeletal animation has been tested, transparent geometry is not depth-sorted, mipmaps are not generated, normal transformation under non-uniform scale uses the upper-left 3x3 approximation, and skins with more than 128 joints are rejected at draw time with a logged error rather than falling back to CPU skinning.
 
 ---
 
@@ -787,6 +804,32 @@ Implemented renderer-independent runtime visibility and wired it into the render
 - Verified with `gradlew runSmokeTests --offline` and `gradlew build --offline`.
 
 **Not done in this phase:** actual GPU draw submission, per-material render passes and PS1-style visibility-dependent effects remain Phase 6 work. No Blender-exported model has been tested yet.
+
+### 2026-12-01 — Phase 6: PS1-Style Renderer
+
+Implemented the renderer-independent packing/pass layer and the client-only GPU backend.
+
+- Added `PackedPrimitive` and `PrimitivePacker`, which convert validated model primitives into a fixed GPU layout, normalize normals and weights, generate sequential indices for non-indexed primitives, expand line loops into complete line-list segments (including the closing edge) and reject points.
+- Added `RenderPass`, `MaterialBinding`, `QueuedPrimitive`, `QueuedFrame` and `RenderQueue`; visible primitives are split into opaque, masked and blended passes and sorted by texture, material and source order.
+- Added the client-only GPU backend:
+  - `GltfVertexFormat` with custom joint/weight vertex elements;
+  - `GpuPrimitive` for vertex and index buffer upload and draw;
+  - `GpuTexture` for PNG upload, sampler filters and wrap modes;
+  - `GpuModel` for per-model texture/primitive caching shared across instances;
+  - `YasmGltfRenderer` for material binding, pass state, visibility filtering and draw submission;
+  - `YasmShaderRegistration` and `YasmShaders` for the `yasm_gltf` program.
+- Added `yasm_gltf.vsh`, `yasm_gltf.fsh` and `yasm_gltf.json`:
+  - four-influence GPU skinning with a 128-joint matrix array;
+  - base-color factor, alpha cutoff and alpha-mode handling;
+  - mask discard and standard alpha blending;
+  - nearest-neighbour sampling as the default retro configuration.
+- Opaque and masked geometry write depth; blended geometry is drawn last with depth writes disabled.
+- Skinned palettes remain model-space `globalJoint * inverseBind`; the transform of the node that instances a skinned mesh is ignored. Unskinned geometry uses the node pose transform.
+- Added `SkinningPaletteBuffer` to pad palettes to the shader's fixed uniform array and reject oversized skins.
+- Added `Phase6SmokeTest` covering packing, primitive modes, material bindings, pass separation, palette padding, skinning palette matrices and `Ps1RenderConfig`.
+- Verified with `gradlew runSmokeTests --offline` and `gradlew build --offline`.
+
+**Not done in this phase:** entity renderer/model loading integration, real Blender asset verification, transparent depth sorting, mipmap generation, inverse-transpose normal transformation and a CPU fallback for skins above 128 joints.
 
 ---
 

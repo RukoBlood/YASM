@@ -358,7 +358,13 @@ public final class SkinnedPrimitive {
         return output;
     }
 
-    private static float[] normalizeWeights(float[] source) {
+    /**
+     * Normalizes four weights per vertex so each vertex sums to one. A vertex
+     * whose source weights sum to zero keeps four zero weights. The input is
+     * not modified.
+     */
+    public static float[] normalizeWeights(float[] source) {
+        Objects.requireNonNull(source, "source");
         float[] result = source.clone();
 
         for (int vertex = 0; vertex < result.length / MAX_INFLUENCES; vertex++) {

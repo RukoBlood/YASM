@@ -1,0 +1,16 @@
+{
+  "vertex": "yasm_gltf",
+  "fragment": "yasm_gltf",
+  "samplers": [
+    { "name": "Sampler0" }
+  ],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "BaseColor", "type": "float", "count": 4, "values": [ 1.0, 1.0, 1.0, 1.0 ] },
+    { "name": "AlphaCutoff", "type": "float", "count": 1, "values": [ 0.5 ] },
+    { "name": "AlphaMode", "type": "int", "count": 1, "values": [ 0 ] },
+    { "name": "Skinned", "type": "int", "count": 1, "values": [ 0 ] },
+    { "name": "SkinMatrices", "type": "matrix4x4", "count": 2048, "values": [ 0.0 ] }
+  ]
+}
