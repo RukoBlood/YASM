@@ -95,7 +95,7 @@ GLB is not currently required. External `.gltf`, `.bin`, and PNG files are suffi
 - [x] Implement linear quaternion interpolation using SLERP.
 - [x] Implement cubic Hermite interpolation.
 
-**Important:** Animation data can currently be loaded and sampled, but the complete skeletal animation pipeline is not implemented.
+**Important:** Animation clips can be loaded and sampled, and `AnimationController` now provides runtime clip selection and playback. Integration with the entity renderer is still pending.
 
 ### 2.5. Existing Supporting Classes
 
@@ -116,7 +116,7 @@ The repository currently contains:
 - `AnimationController`
 - `MaterialOverrides`
 
-The renderer and animation controller are currently incomplete.
+The renderer and animation controller are now implemented. Entity renderer integration and real Blender asset verification remain pending.
 
 ### 2.6. Texture Loading
 
@@ -167,7 +167,20 @@ GPU buffer creation, shader binding and draw submission remain part of Phase 6.
 - [x] Renderer-side visibility-filtered draw list.
 - [x] Source `GltfModel` data remains immutable.
 
-`ModelInstance` owns one `SkeletonPose` and one `ModelVisibility` per character. `YasmModelRenderer.buildRenderList` traverses the selected scene, skips hidden subtrees and emits only primitives whose model, node and material are all visible. GPU upload and actual draw submission remain Phase 6.
+`ModelInstance` owns one `SkeletonPose`, one `AnimationController` and one `ModelVisibility` per character. `YasmModelRenderer.buildRenderList` traverses the selected scene, skips hidden subtrees and emits only primitives whose model, node and material are all visible. GPU upload and actual draw submission remain Phase 6.
+
+### 2.10. Animation Playback
+
+- [x] Select an animation clip by index or name.
+- [x] Start, stop, pause and resume playback.
+- [x] Seek to an explicit playback time.
+- [x] Adjust playback speed.
+- [x] Loop or play once.
+- [x] Detect non-looping completion.
+- [x] Update the per-instance runtime skeleton pose.
+- [x] Independent playback per `ModelInstance`.
+
+Playback state is owned by `AnimationController`, one per `ModelInstance`. It drives the instance's `SkeletonPose` and performs no GPU work. Playback is covered by in-repository smoke tests; no Blender-exported animated asset has been tested in game yet.
 
 ---
 
@@ -481,7 +494,7 @@ The client-only backend lives under `ru.progrevgoev.yasm.render.client`:
 ## Phase 7 — Animation Controller
 
 **Priority:** Medium  
-**Status:** Stub exists
+**Status:** Implemented (runtime playback and pose updates; entity integration and real-asset verification pending)
 
 Implement runtime animation playback.
 
@@ -489,17 +502,17 @@ The initial implementation should remain deliberately simple.
 
 ### Required Features
 
-- [ ] Select an animation clip.
-- [ ] Start playback.
-- [ ] Stop playback.
-- [ ] Pause playback.
-- [ ] Resume playback.
-- [ ] Set playback time.
-- [ ] Set playback speed.
-- [ ] Support looping.
-- [ ] Support non-looping playback.
-- [ ] Detect animation completion.
-- [ ] Update the runtime skeleton pose.
+- [x] Select an animation clip.
+- [x] Start playback.
+- [x] Stop playback.
+- [x] Pause playback.
+- [x] Resume playback.
+- [x] Set playback time.
+- [x] Set playback speed.
+- [x] Support looping.
+- [x] Support non-looping playback.
+- [x] Detect animation completion.
+- [x] Update the runtime skeleton pose.
 
 ### Out of Scope for Initial Implementation
 
@@ -518,6 +531,14 @@ Cross-fading can be added later if gameplay requires it.
 - Looping works correctly.
 - Playback speed can be changed.
 - Animation updates the runtime skeleton pose.
+
+**Implementation note:** `AnimationController` owns the playback state for one `SkeletonPose` and is created automatically by `ModelInstance`. Selecting a clip resets its playback time to zero, stops playback and restores the model's default pose; `play()` starts the selected clip from the beginning and samples its first frame. `stop()` also restores the default pose, while `pause()` freezes the current frame and `resume()` continues from it.
+
+Clip duration is the largest timestamp across all of the clip's channels, so channels with different lengths are handled correctly. Looping is enabled by default and wraps playback time modulo the duration. A non-looping clip stops at its last keyframe and enters `AnimationController.State.FINISHED`; `isFinished()` reports completion until the clip is restarted, stopped or seeked back. A clip with zero duration (a single keyframe or no channels) finishes immediately when non-looping and stays on its only frame when looping. Playback speed must be finite and non-negative; reverse playback is deliberately unsupported.
+
+`update(deltaSeconds)` rejects non-finite or negative deltas, advances time by `deltaSeconds * speed` and resamples the pose, returning whether the pose changed. Seeking clamps to `[0, duration]` and samples immediately. The controller never mutates the shared `GltfModel`, so every `ModelInstance` can play a different clip independently. `Phase7SmokeTest` covers selection, durations, play/pause/resume/stop, restart, seeking, speed, looping, completion, zero-duration clips and per-instance independence.
+
+**Not done in this phase:** cross-fading, blend trees, animation state machines, layered playback, reverse playback and entity renderer integration.
 
 ---
 
@@ -830,6 +851,22 @@ Implemented the renderer-independent packing/pass layer and the client-only GPU 
 - Verified with `gradlew runSmokeTests --offline` and `gradlew build --offline`.
 
 **Not done in this phase:** entity renderer/model loading integration, real Blender asset verification, transparent depth sorting, mipmap generation, inverse-transpose normal transformation and a CPU fallback for skins above 128 joints.
+
+### 2026-12-01 — Phase 7: Animation Controller
+
+Implemented runtime animation playback for per-instance poses.
+
+- Replaced the `AnimationController` stub with a stateful controller that selects clips by index or name and exposes `play`, `stop`, `pause`, `resume`, `setTime`, `setSpeed`, `setLooping` and `update`.
+- Clip duration is derived from the largest timestamp across all channels, so channels of different lengths are handled correctly.
+- Looping wraps playback time modulo the duration and is enabled by default. Non-looping playback clamps to the final frame and enters `FINISHED`, which `isFinished()` reports.
+- Zero-duration clips finish immediately when non-looping and remain on their only frame when looping.
+- Seeking clamps to `[0, duration]` and resamples the pose immediately; seeking back from `FINISHED` pauses the controller.
+- Playback speed must be finite and non-negative; `update` rejects non-finite or negative deltas.
+- `ModelInstance` now owns one `AnimationController` for its `SkeletonPose` and exposes `updateAnimation(float)`.
+- Replaced the stub with the full implementation and added `Phase7SmokeTest` covering selection, durations, play/pause/resume/stop, restart, seeking, speed, looping, completion, zero-duration clips and independent instances.
+- Verified with `gradlew runSmokeTests --offline` and `gradlew build --offline`.
+
+**Not done in this phase:** cross-fading, blend trees, animation state machines, layered playback, reverse playback and entity renderer integration. No Blender-exported animated asset has been tested in game yet.
 
 ---
 

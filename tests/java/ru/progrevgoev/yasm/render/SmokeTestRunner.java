@@ -17,6 +17,7 @@ public final class SmokeTestRunner {
         Phase4SmokeTest.main(args);
         Phase5SmokeTest.main(args);
         Phase6SmokeTest.main(args);
+        Phase7SmokeTest.main(args);
         System.out.println("All glTF smoke tests passed");
     }
 }
