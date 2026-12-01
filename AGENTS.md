@@ -32,7 +32,7 @@ Rules:
 - Do not omit or alter the OpenCode trailer when OpenCode contributed to the commit.
 - Add the trailer only when OpenCode actually contributed to that commit.
 - Do not rewrite existing commits solely to change attribution unless the user explicitly asks.
-- Work on a feature branch; do not commit directly to `master`.
+- For now, commit directly to `master`. This will be changed later by human author.
 - Before creating a commit, inspect the staged diff and ensure it contains only the intended changes.
 
 GitHub associates commit identities with accounts based on email addresses. The human email above must be verified on the user's GitHub account for the commit to be associated with that account. Recognition of the OpenCode noreply address depends on GitHub's account association for that address.

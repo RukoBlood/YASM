@@ -108,6 +108,8 @@ The repository currently contains:
 - `GltfMaterial`
 - `GltfTexture`
 - `SkeletonPose`
+- `SkinnedPrimitive`
+- `SkinningPalette`
 - `YasmModelRenderer`
 - `AnimationController`
 - `MaterialOverrides`
@@ -137,7 +139,20 @@ GPU upload and filtering application remain part of Phase 6.
 - [x] Skinning matrix calculation from global joint transforms and inverse bind matrices.
 - [x] Independent pose instances for the same model.
 
-The pose owns only CPU data; GPU skinning remains part of Phase 4.
+The pose owns only CPU data. Phase 4 builds GPU-ready skinning data on top of it; actual GPU upload remains Phase 6.
+
+### 2.8. Skinning Data
+
+- [x] Bind primitives to the skin of their instancing node.
+- [x] Validate `JOINTS_0` against the skin joint count.
+- [x] Normalize `WEIGHTS_0` defensively.
+- [x] Provide GPU-ready joint and weight attributes.
+- [x] Provide a GPU-ready skinning matrix palette.
+- [x] Reference CPU deformation for positions and normals.
+- [x] Leave zero-weight vertices in bind pose.
+- [x] Render unskinned primitives without deformation.
+
+GPU buffer creation, shader binding and draw submission remain part of Phase 6.
 
 ---
 
@@ -282,20 +297,20 @@ The exact matrix conventions and multiplication order must be consistent through
 ## Phase 4 — GPU Skinning
 
 **Priority:** High  
-**Status:** Not implemented
+**Status:** Implemented (skinning data and reference deformation; GPU upload pending)
 
 Implement skeletal deformation of mesh geometry.
 
 ### Requirements
 
-- [ ] Provide skinning matrices to the renderer.
-- [ ] Use `JOINTS_0` to identify influencing joints.
-- [ ] Use `WEIGHTS_0` to determine joint influence.
-- [ ] Apply skinning to vertex positions.
-- [ ] Apply appropriate transformations to vertex normals.
-- [ ] Support the supported vertex joint influence count.
-- [ ] Handle unskinned primitives.
-- [ ] Handle vertices with zero total skinning weight safely.
+- [x] Provide skinning matrices to the renderer.
+- [x] Use `JOINTS_0` to identify influencing joints.
+- [x] Use `WEIGHTS_0` to determine joint influence.
+- [x] Apply skinning to vertex positions.
+- [x] Apply appropriate transformations to vertex normals.
+- [x] Support the supported vertex joint influence count.
+- [x] Handle unskinned primitives.
+- [x] Handle vertices with zero total skinning weight safely.
 
 ### Implementation Notes
 
@@ -309,6 +324,8 @@ CPU skinning may be implemented temporarily for testing or debugging, but should
 - Vertices follow the correct joints.
 - Meshes with multiple primitives can be skinned.
 - Unskinned geometry still renders normally.
+
+**Implementation note:** `SkinnedPrimitive` binds a primitive to the skin of the node that instances it, validates every `JOINTS_0` index against the skin joint count and normalizes `WEIGHTS_0` defensively. `SkinningPalette` snapshots the column-major matrices produced by `SkeletonPose` and can copy them into a uniform buffer. The reference path deforms positions with a four-influence blend, transforms normals with the upper-left 3x3 part of the blended matrix and re-normalizes them, leaves zero-weight vertices in bind pose and copies unskinned primitives unchanged. A GPU vertex shader must implement the same formula. Actual buffer creation, shader binding and draw submission remain Phase 6 work because the renderer does not exist yet.
 
 ---
 
@@ -694,6 +711,28 @@ Implemented runtime pose evaluation and skinning matrix calculation.
 - Verified with `gradlew build` and a hand-built model smoke test covering default pose, hierarchy propagation, rotation, animation sampling, reset, independent instances, matrix nodes, skinning matrices and invalid inputs — all passed.
 
 **Not done in this phase:** skinning matrices are not uploaded to the GPU yet (Phase 4); animation playback timing, looping and cross-fades remain Phase 7 work; no Blender-exported animated model has been tested yet.
+
+### 2026-11-26 — Phase 4: GPU Skinning Data
+
+Implemented the renderer-independent half of skeletal mesh deformation.
+
+- Added `SkinningPalette`, an immutable GPU-ready snapshot of one skin's matrices. Matrices stay column-major, sixteen floats per joint, in source `joints` order, and can be copied directly into a uniform buffer.
+- Added `SkinnedPrimitive`, which binds one primitive to the skin of the node that instances it:
+  - validates the node's skin index;
+  - requires `JOINTS_0`/`WEIGHTS_0` when the node references a skin;
+  - validates every joint index against the skin joint count;
+  - normalizes `WEIGHTS_0` defensively, keeping zero-weight vertices at zero.
+- Added GPU-ready attribute packing: four joint indices per vertex as unsigned bytes when they fit, otherwise unsigned shorts; four normalized weights per vertex.
+- Added a reference deformation path for positions and normals:
+  - positions use a four-influence blend of `skinningMatrix * bindPosition`;
+  - normals use the upper-left 3x3 part of the blended matrix and are re-normalized;
+  - zero-weight vertices remain in bind pose;
+  - unskinned primitives are copied unchanged.
+- Added `SkinnedPrimitive.unskinned(...)` for primitives that must ignore skinning even if attributes exist.
+- Invalid skin indices, missing skin attributes, out-of-range joints and malformed palettes fail with descriptive exceptions.
+- Verified with `gradlew build` and a hand-built smoke test covering unskinned copies, translation and blended weights, weight normalization, zero weights, normal rotation, palette snapshot/copy, byte and short joint packing, multiple independent skins and invalid bindings — all passed.
+
+**Not done in this phase:** actual GPU buffer creation, shader binding and draw submission remain Phase 6 work because `YasmModelRenderer` is still a stub. No Blender-exported skinned model has been tested yet.
 
 ---
 
