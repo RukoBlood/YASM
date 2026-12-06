@@ -733,7 +733,7 @@ Implemented material parsing and wired it into the immutable model data.
   - alpha mode defaults to `OPAQUE`, alpha cutoff defaults to `0.5`;
   - `doubleSided` defaults to `false`.
 - Primitives without a material keep `materialIndex = -1` and the `"default"` slot.
-- Fixed and applied `gltf-phase1-material-system.patch`: the loader hunks had no context lines and stale offsets, so `git apply` rejected them. The patch now applies cleanly.
+- Fixed and applied `gltf-phase1-material-system.patch`: the loader hunks had no context lines and stale offsets, so `git apply` rejected them. The patch was later removed as obsolete.
 - Verified with `gradlew compileJava` — build successful.
 
 **Not done in this phase:** texture bytes are not loaded yet (Phase 2); the renderer does not consume material data yet (Phase 6); no Blender-exported model has been tested yet.

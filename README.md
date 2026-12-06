@@ -1,73 +1,24 @@
 # YASM
 
-**Yet Another ... Mod** — a Minecraft 1.21.1 / NeoForge project skeleton.
+**Yet Another ... Mod** — a Minecraft 1.21.1 / NeoForge mod.
 
-## Development environment
+**Current State:** Mod skeleton with Custom Renderer implemented.
 
-- JDK 21
-- Gradle 8.14.3 (or a compatible Gradle 8.x release)
-- Minecraft 1.21.1
-- NeoForge 21.1.219
+## About
 
-The project uses the NeoForge ModDevGradle plugin and jGLTF 3.0.1.
+YASM is a mod that will add girls — AI models in the form of girls — to Minecraft,
+with whom the player can interact.
 
-## Importing into an IDE
+The girls are not powered by LLM APIs or local language models. They are depicted
+as typical clichés of AI models and are implemented as ordinary in-game
+characters.
 
-Open this folder as a Gradle project. The first Gradle sync downloads Minecraft, NeoForge and dependencies, and may take a while.
+## Documentation
 
-If you do not have a Gradle wrapper installed, run the system Gradle command once:
-
-```shell
-gradle wrapper --gradle-version 8.14.3
-```
-
-Then use `./gradlew` (Linux/macOS) or `gradlew.bat` (Windows).
-
-## Common tasks
-
-```shell
-gradle runClient
-gradle runServer
-gradle build
-gradle printRuntimeDependencies
-```
-
-`printRuntimeDependencies` prints resolved runtime artifacts for manual license review. It does **not** automatically determine their licenses.
-
-## Project structure
-
-```text
-ru.progrevgoev.yasm
-├── Main.java
-├── registry/       Deferred registries
-├── entity/         Base entity and character implementations
-├── ai/             Ordinary companion AI goals
-├── scene/          Scene state machine and character-specific scenes
-├── render/         jGLTF adapter and custom renderer stubs
-├── interaction/    Server-authoritative interaction entry points
-├── gui/            Client GUI stubs
-├── network/        NeoForge payload bootstrap stubs
-├── interfaces/     Shared contracts
-├── client/         Client-only event handlers and renderer stubs
-├── server/         Server-side hooks
-└── util/           Shared helpers
-```
-
-## Model resource convention
-
-Use `.gltf` + `.bin` with external texture files. Keep texture URIs relative to the model file. A typical resource layout is:
-
-```text
-assets/yasm/models/girls/example_girl/
-├── model.gltf
-├── model.bin
-├── config.json
-└── textures/
-    ├── body.png
-    └── clothes.png
-```
-
-The included loader class is only an adapter placeholder; actual glTF loading, accessor decoding, skinning and GPU upload still need implementation.
+- [Project structure](docs/PROJECT_STRUCTURE.md)
+- [Model resource convention](docs/MODEL_RESOURCE_CONVENTION.md)
+- [glTF implementation notes](GLTF-Implementation-Notes.md)
+- [Legacy glTF plan](docs/legacy/GLTF-Plan.md)
 
 ## Licensing policy
 
