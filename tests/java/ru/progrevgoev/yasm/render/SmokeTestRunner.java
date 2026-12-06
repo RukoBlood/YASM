@@ -1,5 +1,6 @@
 package ru.progrevgoev.yasm.render;
 
+import ru.progrevgoev.yasm.render.gltf.ExampleGirlAssetSmokeTest;
 import ru.progrevgoev.yasm.render.gltf.GltfAccessorFormatSmokeTest;
 
 /**
@@ -21,6 +22,7 @@ public final class SmokeTestRunner {
         Phase6SmokeTest.main(args);
         Phase7SmokeTest.main(args);
         GltfAccessorFormatSmokeTest.main(args);
+        ExampleGirlAssetSmokeTest.main(args);
         System.out.println("All glTF smoke tests passed");
     }
 }

@@ -11,7 +11,7 @@ import ru.progrevgoev.yasm.Main;
 import java.io.IOException;
 
 /** Registers the YASM glTF shader on the client mod event bus. */
-@EventBusSubscriber(modid = Main.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = Main.MOD_ID, value = Dist.CLIENT)
 public final class YasmShaderRegistration {
     private YasmShaderRegistration() {
     }

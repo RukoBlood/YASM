@@ -6,14 +6,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import ru.progrevgoev.yasm.ai.BehaviorMode;
-import ru.progrevgoev.yasm.ai.goals.GoalFollowPlayer;
-import ru.progrevgoev.yasm.ai.goals.GoalFreeRoam;
-import ru.progrevgoev.yasm.ai.goals.GoalStay;
 import ru.progrevgoev.yasm.scene.SceneManager;
 
 public abstract class EntityGirl extends PathfinderMob {
@@ -37,12 +37,13 @@ public abstract class EntityGirl extends PathfinderMob {
 
     @Override
     protected void registerGoals() {
-        // Lower number = higher priority. Scene-controlled movement will be added here later.
-        this.goalSelector.addGoal(1, new GoalStay(this));
-        this.goalSelector.addGoal(2, new GoalFollowPlayer(this, 1.0D, 2.0F, 12.0F));
-        this.goalSelector.addGoal(5, new GoalFreeRoam(this, 1.0D));
-        this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
-        this.goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 8.0F)); //Looks to player within 8 units.
+        // Basic passive-mob behaviour for now. Scene-specific goals can be added
+        // later without changing the spawnable entity.
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new PanicGoal(this, 1.25D));
+        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.0D));
+        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
 
     @Override

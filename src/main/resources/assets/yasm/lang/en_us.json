@@ -1,4 +1,5 @@
 {
   "entity.yasm.example_girl": "Example Girl",
-  "entity.yasm.alice": "Alice AI"
+  "entity.yasm.alice": "Alice AI",
+  "item.yasm.example_girl_spawn_egg": "Example Girl Spawn Egg"
 }

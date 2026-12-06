@@ -1,8 +1,8 @@
 # YASM glTF smoke tests
 
-Dependency-free regression tests for the glTF pipeline. They use plain `main`
-methods instead of JUnit because the repository is often built with an offline
-Gradle cache that does not contain JUnit.
+Regression tests for the glTF pipeline. They use plain `main` methods instead
+of JUnit so they run with the project's existing dependencies and the offline
+Gradle cache.
 
 ## Running
 
@@ -26,6 +26,7 @@ The normal `check` task depends on `runSmokeTests`, so `.\gradlew build
 | `Phase6SmokeTest` | Primitive packing modes, material/pass classification, transparent back-to-front depth sorting, the shared skin joint limit, palette buffer packing and PS1 pass configuration. |
 | `Phase7SmokeTest` | Runtime animation playback: clip selection, play/pause/resume/stop, seeking, speed, looping, completion, zero-duration clips and independent instance playback. |
 | `GltfAccessorFormatSmokeTest` | Accepted and rejected TEXCOORD_0 component formats, including signed normalized integers. |
+| `ExampleGirlAssetSmokeTest` | Parses the Blender-exported example girl fixture with jGLTF, resolves its external buffer and texture, and checks the skin stays within the renderer joint limit. |
 
 The tests build `GltfModel` instances directly, so they do not need asset files.
 Phase 2 reflection calls the private image helpers of `GltfModelLoader`; keep

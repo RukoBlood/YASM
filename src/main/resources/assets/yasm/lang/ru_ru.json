@@ -1,4 +1,5 @@
 {
   "entity.yasm.example_girl": "Тестовая девушка",
-  "entity.yasm.alice": "Алиса AI"
+  "entity.yasm.alice": "Алиса AI",
+  "item.yasm.example_girl_spawn_egg": "Яйцо призыва тестовой девушки"
 }

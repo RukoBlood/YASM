@@ -1,9 +1,12 @@
 package ru.progrevgoev.yasm;
 
+import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import ru.progrevgoev.yasm.registry.ModEntities;
+import ru.progrevgoev.yasm.registry.ModItems;
 import ru.progrevgoev.yasm.network.NetworkBootstrap;
 
 /**
@@ -30,12 +33,20 @@ public final class Main {
 
     public Main(IEventBus modEventBus) {
         ModEntities.ENTITY_TYPES.register(modEventBus);
+        ModItems.ITEMS.register(modEventBus);
         modEventBus.addListener(this::onEntityAttributeCreation);
+        modEventBus.addListener(this::onBuildCreativeModeTabContents);
         NetworkBootstrap.register(modEventBus);
     }
 
     private void onEntityAttributeCreation(EntityAttributeCreationEvent event) {
         event.put(ModEntities.EXAMPLE_GIRL.get(), ru.progrevgoev.yasm.entity.EntityGirl.createAttributes().build());
         event.put(ModEntities.ALICE.get(), ru.progrevgoev.yasm.entity.EntityGirl.createAttributes().build());
+    }
+
+    private void onBuildCreativeModeTabContents(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(ModItems.EXAMPLE_GIRL_SPAWN_EGG.get());
+        }
     }
 }
