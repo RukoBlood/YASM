@@ -57,6 +57,8 @@ neoForge {
 dependencies {
     // jGLTF: MIT-licensed glTF model reader. Keep the dependency surface minimal.
     implementation 'de.javagl:jgltf-model:3.0.1'
+    additionalRuntimeClasspath 'de.javagl:jgltf-model:3.0.1'
+    jarJar(implementation('de.javagl:jgltf-model:3.0.1'))
 }
 
 // Dependency-free smoke tests. Plain main methods keep them runnable with the

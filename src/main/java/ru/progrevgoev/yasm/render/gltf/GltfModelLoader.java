@@ -41,9 +41,9 @@ public final class GltfModelLoader {
             }
 
             stageReferences(json, modelLocation, temp);
-
-            de.javagl.jgltf.model.GltfModel parsed =
-                    new GltfModelReader().read(stagedModel);
+            //FIXED: added jgltf as dependency
+            //Assisted by gemini 4 hydrogen (via AI Search).
+            de.javagl.jgltf.model.GltfModel parsed = new GltfModelReader().read(stagedModel);
 
             return convert(modelLocation, parsed, readDefaultSceneIndex(json), temp);
         } catch (JsonParseException | IllegalStateException | ClassCastException e) {

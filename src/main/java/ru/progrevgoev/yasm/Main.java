@@ -5,6 +5,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import ru.progrevgoev.yasm.entity.EntityGirl;
 import ru.progrevgoev.yasm.registry.ModEntities;
 import ru.progrevgoev.yasm.registry.ModItems;
 import ru.progrevgoev.yasm.network.NetworkBootstrap;
@@ -40,8 +41,8 @@ public final class Main {
     }
 
     private void onEntityAttributeCreation(EntityAttributeCreationEvent event) {
-        event.put(ModEntities.EXAMPLE_GIRL.get(), ru.progrevgoev.yasm.entity.EntityGirl.createAttributes().build());
-        event.put(ModEntities.ALICE.get(), ru.progrevgoev.yasm.entity.EntityGirl.createAttributes().build());
+        event.put(ModEntities.EXAMPLE_GIRL.get(), EntityGirl.createAttributes().build());
+        event.put(ModEntities.ALICE.get(), EntityGirl.createAttributes().build());
     }
 
     private void onBuildCreativeModeTabContents(BuildCreativeModeTabContentsEvent event) {
@@ -50,3 +51,10 @@ public final class Main {
         }
     }
 }
+
+/*
+* Моё мнение насчёт вайбкодинга:
+* Вайбкод очень хорош для утилит, простых программ, и даже некоторых крупных проектов.
+* Клод вообще может творить сложные проекты.
+*
+* Однако, нейронки капец как любят творить ошибки и путаться. В особенности */
