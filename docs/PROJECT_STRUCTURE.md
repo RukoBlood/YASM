@@ -18,4 +18,7 @@ ru.progrevgoev.yasm
 ```
 
 The custom renderer lives in `render/` (renderer-independent data, batching and
-skinning) and `render/client/` (client-only GPU backend).
+skinning) and `render/client/` (client-only GPU backend). `client/` owns the
+client-side model manager (`GltfModelManager`), the generic entity renderer
+(`GirlEntityRenderer`), and the client tick/reload event hooks that connect
+registered entities to the glTF pipeline.

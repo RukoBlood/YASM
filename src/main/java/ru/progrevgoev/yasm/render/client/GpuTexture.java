@@ -63,9 +63,7 @@ public final class GpuTexture implements AutoCloseable {
     private static void applySampler(DynamicTexture texture, GltfTexture source, boolean nearestFiltering) {
         texture.bind();
 
-        int magFilter = nearestFiltering
-                ? GL_NEAREST
-                : source.magFilter() == GltfTexture.MagFilter.LINEAR ? GL_LINEAR : GL_NEAREST;
+        int magFilter = nearestFiltering ? GL_NEAREST : magFilter(source.magFilter());
         int minFilter = nearestFiltering ? GL_NEAREST : minFilter(source.minFilter());
 
         GlStateManager._texParameter(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, magFilter);
@@ -74,12 +72,29 @@ public final class GpuTexture implements AutoCloseable {
         GlStateManager._texParameter(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapMode(source.wrapT()));
     }
 
+    /**
+     * glTF defines LINEAR as the default magnification filter. The PS1
+     * nearest-filtering option overrides this when enabled.
+     */
+    private static int magFilter(GltfTexture.MagFilter filter) {
+        if (filter == null) {
+            return GL_LINEAR;
+        }
+        return switch (filter) {
+            case NEAREST -> GL_NEAREST;
+            case LINEAR -> GL_LINEAR;
+        };
+    }
+
+    /**
+     * glTF defines LINEAR_MIPMAP_LINEAR as the default minification filter.
+     * Mipmaps are not generated for runtime glTF textures, so the default and
+     * every mipmapped filter are downgraded to their non-mipmapped equivalent.
+     */
     private static int minFilter(GltfTexture.MinFilter filter) {
         if (filter == null) {
-            return GL_NEAREST;
+            return GL_LINEAR;
         }
-        // Mipmaps are not generated for runtime glTF textures, so mipmapped
-        // filters are downgraded to their non-mipmapped equivalent.
         return switch (filter) {
             case NEAREST, NEAREST_MIPMAP_NEAREST, NEAREST_MIPMAP_LINEAR -> GL_NEAREST;
             case LINEAR, LINEAR_MIPMAP_NEAREST, LINEAR_MIPMAP_LINEAR -> GL_LINEAR;

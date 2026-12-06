@@ -1,6 +1,7 @@
 package ru.progrevgoev.yasm.render;
 
 import net.minecraft.resources.ResourceLocation;
+import org.joml.Matrix4f;
 import ru.progrevgoev.yasm.render.animation.SkeletonPose;
 import ru.progrevgoev.yasm.render.batch.MaterialBinding;
 import ru.progrevgoev.yasm.render.batch.QueuedFrame;
@@ -16,6 +17,7 @@ import ru.progrevgoev.yasm.render.mesh.PrimitivePacker;
 import ru.progrevgoev.yasm.render.skinning.SkinningPalette;
 import ru.progrevgoev.yasm.render.skinning.SkinningPaletteBuffer;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class Phase6SmokeTest {
@@ -23,6 +25,8 @@ public final class Phase6SmokeTest {
         testPackedPrimitive();
         testPackedPrimitiveModes();
         testMaterialBindingsAndRenderQueue();
+        testTransparentDepthSorting();
+        testSkinJointLimit();
         testSkinningPaletteBuffer();
         testPs1ConfigAndPasses();
 
@@ -149,6 +153,99 @@ public final class Phase6SmokeTest {
                 0.25f, "mask cutoff");
     }
 
+    private static void testTransparentDepthSorting() {
+        GltfModel model = depthModel();
+        ModelInstance instance = new ModelInstance(model);
+        List<YasmModelRenderer.VisiblePrimitive> visible =
+                new YasmModelRenderer().buildRenderList(instance);
+        require(visible.size() == 2, "two transparent primitives are visible");
+
+        QueuedFrame frame = new RenderQueue().build(instance, visible, new Matrix4f());
+        List<QueuedPrimitive> blend = frame.pass(RenderPass.BLEND);
+        require(blend.size() == 2, "both primitives use the blend pass");
+        require(blend.get(0).primitive().primitiveIndex() == 1,
+                "farther primitive is drawn first even though material order puts it second");
+        requireNear(blend.get(0).cameraDepth(), 10.0f, "farther primitive depth");
+        require(blend.get(1).primitive().primitiveIndex() == 0,
+                "nearer primitive is drawn last");
+        requireNear(blend.get(1).cameraDepth(), 2.0f, "nearer primitive depth");
+
+        Matrix4f rotated = new Matrix4f().rotateY((float) Math.PI);
+        QueuedFrame rotatedFrame = new RenderQueue().build(instance, visible, rotated);
+        List<QueuedPrimitive> rotatedBlend = rotatedFrame.pass(RenderPass.BLEND);
+        require(rotatedBlend.get(0).primitive().primitiveIndex() == 0,
+                "camera movement changes transparent draw order");
+        requireNear(rotatedBlend.get(0).cameraDepth(), -2.0f, "rotated near depth");
+        requireNear(rotatedBlend.get(1).cameraDepth(), -10.0f, "rotated far depth");
+    }
+
+    private static void testSkinJointLimit() {
+        int max = GltfModel.MAX_SKIN_JOINTS;
+        require(max == 128, "the documented joint limit is 128");
+
+        GltfModel valid = skinLimitModel(max);
+        valid.validateSkinJointLimits();
+        require(valid.skinCount() == 1, "a skin at the joint limit is accepted");
+
+        expectThrowsContaining(IllegalArgumentException.class,
+                () -> skinLimitModel(max + 1).validateSkinJointLimits(),
+                "oversized skin is rejected before drawing",
+                "Skin 0", String.valueOf(max + 1), String.valueOf(max));
+    }
+
+    private static GltfModel skinLimitModel(int jointCount) {
+        List<GltfModel.Node> nodes = new ArrayList<>(jointCount);
+        List<Integer> joints = new ArrayList<>(jointCount);
+        for (int i = 0; i < jointCount; i++) {
+            nodes.add(node("joint" + i, -1, List.of(), -1));
+            joints.add(i);
+        }
+
+        GltfModel.Skin skin = new GltfModel.Skin(
+                "limit_skin", -1, joints, identityMatrices(jointCount));
+
+        return new GltfModel(
+                ResourceLocation.fromNamespaceAndPath("yasm_test", "joint_limit"),
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(),
+                nodes,
+                List.of(new GltfModel.Scene("scene", List.of(0))),
+                List.of(skin),
+                List.of(),
+                0
+        );
+    }
+
+    private static GltfModel depthModel() {
+        GltfTexture texture0 = new GltfTexture("tex0", "image/png", new byte[]{1}, 1, 1,
+                null, null, GltfTexture.WrapMode.REPEAT, GltfTexture.WrapMode.REPEAT);
+        GltfTexture texture1 = new GltfTexture("tex1", "image/png", new byte[]{1}, 1, 1,
+                null, null, GltfTexture.WrapMode.REPEAT, GltfTexture.WrapMode.REPEAT);
+
+        GltfMaterial near = material("near", 0, GltfMaterial.AlphaMode.BLEND, 0.5f, false);
+        GltfMaterial far = material("far", 1, GltfMaterial.AlphaMode.BLEND, 0.5f, false);
+
+        GltfModel.Mesh mesh = new GltfModel.Mesh("mesh", List.of(
+                trianglePrimitiveAt("near", 0, -2.0f),
+                trianglePrimitiveAt("far", 1, -10.0f)
+        ));
+
+        return new GltfModel(
+                ResourceLocation.fromNamespaceAndPath("yasm_test", "transparent_depth"),
+                List.of(mesh),
+                List.of(near, far),
+                List.of(texture0, texture1),
+                List.of("near", "far"),
+                List.of(node("root", -1, List.of(), 0)),
+                List.of(new GltfModel.Scene("scene", List.of(0))),
+                List.of(),
+                List.of(),
+                0
+        );
+    }
+
     private static void testSkinningPaletteBuffer() {
         GltfModel model = skinModel();
         SkeletonPose pose = new SkeletonPose(model);
@@ -257,6 +354,21 @@ public final class Phase6SmokeTest {
         );
     }
 
+    private static GltfModel.Primitive trianglePrimitiveAt(String materialSlot, int materialIndex,
+                                                           float z) {
+        return new GltfModel.Primitive(
+                4,
+                materialSlot,
+                materialIndex,
+                new float[]{0, 0, z, 1, 0, z, 0, 1, z},
+                new float[0],
+                new float[0],
+                new int[0],
+                new float[0],
+                new int[]{0, 1, 2}
+        );
+    }
+
     private static GltfModel.Node node(String name, int parentIndex,
                                        List<Integer> childIndices, int meshIndex) {
         return new GltfModel.Node(
@@ -343,6 +455,28 @@ public final class Phase6SmokeTest {
             }
             throw new AssertionError(message + ": expected " + expected.getSimpleName()
                     + ", got " + t.getClass().getSimpleName(), t);
+        }
+        throw new AssertionError(message + ": expected " + expected.getSimpleName());
+    }
+
+    private static void expectThrowsContaining(Class<? extends Throwable> expected,
+                                               Runnable action, String message,
+                                               String... fragments) {
+        try {
+            action.run();
+        } catch (Throwable t) {
+            if (!expected.isInstance(t)) {
+                throw new AssertionError(message + ": expected " + expected.getSimpleName()
+                        + ", got " + t.getClass().getSimpleName(), t);
+            }
+            String actual = String.valueOf(t.getMessage());
+            for (String fragment : fragments) {
+                if (!actual.contains(fragment)) {
+                    throw new AssertionError(message + ": message \"" + actual
+                            + "\" does not contain \"" + fragment + "\"", t);
+                }
+            }
+            return;
         }
         throw new AssertionError(message + ": expected " + expected.getSimpleName());
     }

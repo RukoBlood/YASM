@@ -115,7 +115,7 @@ public final class ModelVisibility {
                         "Node hierarchy contains a cycle at node " + current);
             }
 
-            if (Boolean.FALSE.equals(nodeOverrides.get(current))) {
+            if (!isNodeLocallyVisible(current)) {
                 return false;
             }
 
@@ -128,6 +128,16 @@ public final class ModelVisibility {
         }
 
         return true;
+    }
+
+    /**
+     * Returns only this node's own override, ignoring ancestors and model
+     * visibility. Render-list traversal combines this value with inherited
+     * parent visibility so it does not need to walk ancestors for every node.
+     */
+    public boolean isNodeLocallyVisible(int nodeIndex) {
+        requireNodeIndex(nodeIndex);
+        return !Boolean.FALSE.equals(nodeOverrides.get(nodeIndex));
     }
 
     public void setMaterialVisible(String materialOrGroup, boolean visible) {
@@ -176,10 +186,24 @@ public final class ModelVisibility {
 
     public boolean isPrimitiveVisible(int nodeIndex, GltfModel.Primitive primitive) {
         Objects.requireNonNull(primitive, "primitive");
+        return isNodeVisible(nodeIndex) && isPrimitiveMaterialVisible(primitive);
+    }
 
-        if (!isNodeVisible(nodeIndex)) {
-            return false;
-        }
+    /**
+     * Primitive visibility when the caller has already resolved inherited node
+     * visibility, for example during render-list traversal.
+     */
+    public boolean isPrimitiveVisible(boolean nodeVisible, GltfModel.Primitive primitive) {
+        Objects.requireNonNull(primitive, "primitive");
+        return nodeVisible && isPrimitiveMaterialVisible(primitive);
+    }
+
+    /**
+     * Applies only the independent material layer. The caller is responsible
+     * for model and node visibility.
+     */
+    public boolean isPrimitiveMaterialVisible(GltfModel.Primitive primitive) {
+        Objects.requireNonNull(primitive, "primitive");
 
         int materialIndex = primitive.materialIndex();
         if (materialIndex >= 0) {

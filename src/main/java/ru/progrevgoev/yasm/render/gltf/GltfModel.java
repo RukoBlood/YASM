@@ -7,6 +7,16 @@ import java.util.Objects;
 
 /** Immutable renderer-independent representation of the supported glTF data. */
 public final class GltfModel {
+    /**
+     * Maximum number of joints in one skin supported by the GPU skinning path.
+     *
+     * <p>This limit is part of the model contract so oversized assets are
+     * rejected while loading instead of failing primitive-by-primitive during
+     * drawing. It must match the {@code SkinMatrices} array size in
+     * {@code yasm_gltf.json} and {@code yasm_gltf.vsh}.</p>
+     */
+    public static final int MAX_SKIN_JOINTS = 128;
+
     private final ResourceLocation source;
     private final List<Mesh> meshes;
     private final List<GltfMaterial> materials;
@@ -81,6 +91,23 @@ public final class GltfModel {
     public int animationCount() { return animations.size(); }
     public int textureCount() { return textures.size(); }
     public int primitiveCount() { return meshes.stream().mapToInt(m -> m.primitives().size()).sum(); }
+
+    /**
+     * Verifies that every skin fits the GPU skinning palette.
+     *
+     * @throws IllegalArgumentException when a skin exceeds {@link #MAX_SKIN_JOINTS}
+     */
+    public void validateSkinJointLimits() {
+        for (int skinIndex = 0; skinIndex < skins.size(); skinIndex++) {
+            Skin skin = skins.get(skinIndex);
+            if (skin.jointCount() > MAX_SKIN_JOINTS) {
+                throw new IllegalArgumentException(
+                        "Skin " + skinIndex + " (\"" + skin.name() + "\") has "
+                                + skin.jointCount() + " joints; the renderer supports at most "
+                                + MAX_SKIN_JOINTS);
+            }
+        }
+    }
 
     public record Mesh(String name, List<Primitive> primitives) {
         public Mesh {
@@ -279,6 +306,8 @@ public final class GltfModel {
         private final int materialIndex;
         private final float[] positions, normals, texCoords0, weights0;
         private final int[] joints0, indices;
+        /** Center of the local axis-aligned bounds, used for depth sorting. */
+        private final float boundsCenterX, boundsCenterY, boundsCenterZ;
 
         public Primitive(int mode, String materialSlot, float[] positions, float[] normals,
                          float[] texCoords0, int[] joints0, float[] weights0, int[] indices) {
@@ -318,6 +347,23 @@ public final class GltfModel {
                 throw new IllegalArgumentException("Weights must be finite and non-negative");
             for (int index : this.indices) if (index < 0 || index >= vertices)
                 throw new IllegalArgumentException("Index " + index + " is outside vertex range 0.." + (vertices - 1));
+
+            float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY, minZ = Float.POSITIVE_INFINITY;
+            float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY, maxZ = Float.NEGATIVE_INFINITY;
+            for (int i = 0; i < this.positions.length; i += 3) {
+                float x = this.positions[i];
+                float y = this.positions[i + 1];
+                float z = this.positions[i + 2];
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                minZ = Math.min(minZ, z);
+                maxX = Math.max(maxX, x);
+                maxY = Math.max(maxY, y);
+                maxZ = Math.max(maxZ, z);
+            }
+            this.boundsCenterX = (minX + maxX) * 0.5f;
+            this.boundsCenterY = (minY + maxY) * 0.5f;
+            this.boundsCenterZ = (minZ + maxZ) * 0.5f;
         }
 
         public int mode() { return mode; }
@@ -330,6 +376,8 @@ public final class GltfModel {
         public int[] joints0() { return joints0.clone(); }
         public float[] weights0() { return weights0.clone(); }
         public int[] indices() { return indices.clone(); }
+        /** Returns the center of the local axis-aligned bounds as {@code x, y, z}. */
+        public float[] boundsCenter() { return new float[]{boundsCenterX, boundsCenterY, boundsCenterZ}; }
         public int vertexCount() { return positions.length / 3; }
         public boolean isSkinned() { return joints0.length != 0; }
         public boolean hasTexCoords() { return texCoords0.length != 0; }

@@ -463,6 +463,16 @@ public final class GltfModelLoader {
             }
         }
 
+        for (int skinIndex = 0; skinIndex < skins.size(); skinIndex++) {
+            GltfModel.Skin skin = skins.get(skinIndex);
+            if (skin.jointCount() > GltfModel.MAX_SKIN_JOINTS) {
+                throw new IOException(
+                        "Skin " + skinIndex + " (\"" + skin.name() + "\") has "
+                                + skin.jointCount() + " joints; the renderer supports at most "
+                                + GltfModel.MAX_SKIN_JOINTS);
+            }
+        }
+
         // Convert scenes.
         List<GltfModel.Scene> scenes = new ArrayList<>();
 

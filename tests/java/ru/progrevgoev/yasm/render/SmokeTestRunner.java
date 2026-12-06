@@ -1,5 +1,7 @@
 package ru.progrevgoev.yasm.render;
 
+import ru.progrevgoev.yasm.render.gltf.GltfAccessorFormatSmokeTest;
+
 /**
  * Runs every dependency-free glTF smoke test.
  *
@@ -18,6 +20,7 @@ public final class SmokeTestRunner {
         Phase5SmokeTest.main(args);
         Phase6SmokeTest.main(args);
         Phase7SmokeTest.main(args);
+        GltfAccessorFormatSmokeTest.main(args);
         System.out.println("All glTF smoke tests passed");
     }
 }

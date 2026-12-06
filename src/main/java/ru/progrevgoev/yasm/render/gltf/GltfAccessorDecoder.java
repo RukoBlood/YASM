@@ -41,10 +41,21 @@ final class GltfAccessorDecoder {
         if (type == FLOAT && !accessor.isNormalized())
             return readFloats(accessor);
 
-        if ((type == BYTE || type == UNSIGNED_BYTE || type == SHORT || type == UNSIGNED_SHORT) && accessor.isNormalized())
+        if (isSupportedTexCoordFormat(type, accessor.isNormalized()))
             return readNormalizedIntegers(accessor);
 
-        throw new IOException("TEXCOORD_0 must use FLOAT or normalized BYTE/UBYTE/SHORT/USHORT components");
+        throw new IOException(
+                "TEXCOORD_0 must use FLOAT or normalized UNSIGNED_BYTE/UNSIGNED_SHORT components");
+    }
+
+    /**
+     * Returns whether a texture coordinate accessor uses one of the formats
+     * accepted by glTF. Signed normalized integer formats are not valid for
+     * texture coordinates.
+     */
+    static boolean isSupportedTexCoordFormat(int componentType, boolean normalized) {
+        return (componentType == FLOAT && !normalized)
+                || ((componentType == UNSIGNED_BYTE || componentType == UNSIGNED_SHORT) && normalized);
     }
 
     static int[] readJoints(AccessorModel accessor) throws IOException {

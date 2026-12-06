@@ -77,9 +77,9 @@ tasks.register('runSmokeTests', JavaExec) {
     mainClass = 'ru.progrevgoev.yasm.render.SmokeTestRunner'
 }
 
-// Keep the smoke tests compiling during a normal build, but run them explicitly.
+// Execute the smoke tests as part of the normal verification path.
 tasks.named('check') {
-    dependsOn tasks.named('smokeTestClasses')
+    dependsOn tasks.named('runSmokeTests')
 }
 
 sourceSets.main.resources.srcDir 'src/generated/resources'

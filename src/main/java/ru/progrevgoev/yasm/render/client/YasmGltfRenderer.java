@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.GlStateBackup;
 import org.joml.Matrix4f;
 import org.slf4j.Logger;
 import ru.progrevgoev.yasm.render.Ps1RenderConfig;
@@ -49,9 +50,10 @@ import java.util.Set;
 public final class YasmGltfRenderer implements AutoCloseable {
     /**
      * Maximum number of joints in one skin. The value must match the
-     * {@code SkinMatrices} array size in {@code yasm_gltf.json}/{@code .vsh}.
+     * {@code SkinMatrices} array size in {@code yasm_gltf.json}/{@code .vsh}
+     * and the model-level validation limit.
      */
-    public static final int MAX_JOINTS = 128;
+    public static final int MAX_JOINTS = GltfModel.MAX_SKIN_JOINTS;
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -121,7 +123,8 @@ public final class YasmGltfRenderer implements AutoCloseable {
             return;
         }
 
-        QueuedFrame frame = renderQueue.build(instance.model(), visible);
+        Matrix4f baseModelView = new Matrix4f(poseStack.last().pose());
+        QueuedFrame frame = renderQueue.build(instance, visible, baseModelView);
         if (frame.isEmpty()) {
             return;
         }
@@ -131,7 +134,10 @@ public final class YasmGltfRenderer implements AutoCloseable {
             return;
         }
 
-        Matrix4f baseModelView = new Matrix4f(poseStack.last().pose());
+        // Capture every GL state value YASM changes so the next render stage
+        // observes exactly what it observed before this model was drawn.
+        GlStateBackup previousState = new GlStateBackup();
+        RenderSystem.backupGlState(previousState);
 
         try {
             drawPass(shader, instance, gpuModel, white, frame.opaque(),
@@ -141,7 +147,7 @@ public final class YasmGltfRenderer implements AutoCloseable {
             drawPass(shader, instance, gpuModel, white, frame.blend(),
                     RenderPass.BLEND, baseModelView, projection);
         } finally {
-            restoreState();
+            RenderSystem.restoreGlState(previousState);
         }
     }
 
@@ -254,14 +260,6 @@ public final class YasmGltfRenderer implements AutoCloseable {
                 RenderSystem.defaultBlendFunc();
             }
         }
-    }
-
-    private static void restoreState() {
-        RenderSystem.enableCull();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
-        RenderSystem.disableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     @Nullable

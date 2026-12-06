@@ -48,6 +48,11 @@ public final class GpuModel implements AutoCloseable {
             return;
         }
 
+        // Reject oversized skins before any texture or buffer is uploaded. The
+        // loader validates assets, but this boundary also covers models built
+        // programmatically or by future import paths.
+        model.validateSkinJointLimits();
+
         uploadTextures();
         uploadPrimitives();
         uploaded = true;

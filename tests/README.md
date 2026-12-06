@@ -12,6 +12,8 @@ Gradle cache that does not contain JUnit.
 
 The `runSmokeTests` Gradle task compiles `tests/java` against the main source set
 and runs `ru.progrevgoev.yasm.render.SmokeTestRunner`, which invokes every test.
+The normal `check` task depends on `runSmokeTests`, so `.\gradlew build
+--offline` fails when a smoke test fails.
 
 ## Coverage
 
@@ -21,6 +23,9 @@ and runs `ru.progrevgoev.yasm.render.SmokeTestRunner`, which invokes every test.
 | `Phase3SmokeTest` | Default pose, hierarchy propagation, rotation, local matrix agreement with jGLTF, animation sampling, reset, clip switching, independent instances, matrix nodes, float-range validation, skinning matrices, invalid input and failed-animation atomicity. |
 | `Phase4SmokeTest` | Unskinned primitives, blended weights, weight normalization, zero weights, normal rotation, palette snapshot/copy, byte and short joint packing, multiple skins, invalid bindings, and the glTF rule that the skinned mesh node transform is ignored. |
 | `Phase5SmokeTest` | Model visibility toggling, node subtree inheritance, independent material visibility, multiple instances, scene selection, duplicate roots, invalid indices, hierarchy cycles and model immutability. |
+| `Phase6SmokeTest` | Primitive packing modes, material/pass classification, transparent back-to-front depth sorting, the shared skin joint limit, palette buffer packing and PS1 pass configuration. |
+| `Phase7SmokeTest` | Runtime animation playback: clip selection, play/pause/resume/stop, seeking, speed, looping, completion, zero-duration clips and independent instance playback. |
+| `GltfAccessorFormatSmokeTest` | Accepted and rejected TEXCOORD_0 component formats, including signed normalized integers. |
 
 The tests build `GltfModel` instances directly, so they do not need asset files.
 Phase 2 reflection calls the private image helpers of `GltfModelLoader`; keep

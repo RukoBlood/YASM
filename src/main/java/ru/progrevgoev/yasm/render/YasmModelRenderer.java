@@ -55,9 +55,11 @@ public final class YasmModelRenderer {
 
         List<VisiblePrimitive> visiblePrimitives = new ArrayList<>();
         boolean[] visited = new boolean[model.nodeCount()];
+        boolean ancestorVisible = true;
 
         for (int rootNodeIndex : rootNodes(model)) {
-            collectVisiblePrimitives(model, visibility, rootNodeIndex, visited, visiblePrimitives);
+            collectVisiblePrimitives(model, visibility, rootNodeIndex, ancestorVisible,
+                    visited, visiblePrimitives);
         }
 
         return List.copyOf(visiblePrimitives);
@@ -84,6 +86,7 @@ public final class YasmModelRenderer {
     private static void collectVisiblePrimitives(GltfModel model,
                                                  ModelVisibility visibility,
                                                  int nodeIndex,
+                                                 boolean parentVisible,
                                                  boolean[] visited,
                                                  List<VisiblePrimitive> destination) {
         if (nodeIndex < 0 || nodeIndex >= model.nodeCount()) {
@@ -97,7 +100,8 @@ public final class YasmModelRenderer {
         visited[nodeIndex] = true;
 
         // A hidden node hides its complete subtree, including explicitly shown children.
-        if (!visibility.isNodeVisible(nodeIndex)) {
+        boolean visible = parentVisible && visibility.isNodeLocallyVisible(nodeIndex);
+        if (!visible) {
             return;
         }
 
@@ -112,7 +116,7 @@ public final class YasmModelRenderer {
             GltfModel.Mesh mesh = model.meshes().get(meshIndex);
             for (int primitiveIndex = 0; primitiveIndex < mesh.primitives().size(); primitiveIndex++) {
                 GltfModel.Primitive primitive = mesh.primitives().get(primitiveIndex);
-                if (visibility.isPrimitiveVisible(nodeIndex, primitive)) {
+                if (visibility.isPrimitiveVisible(true, primitive)) {
                     destination.add(new VisiblePrimitive(
                             nodeIndex, meshIndex, primitiveIndex, primitive));
                 }
@@ -120,7 +124,8 @@ public final class YasmModelRenderer {
         }
 
         for (int childIndex : node.childIndices()) {
-            collectVisiblePrimitives(model, visibility, childIndex, visited, destination);
+            collectVisiblePrimitives(model, visibility, childIndex, visible,
+                    visited, destination);
         }
     }
 }

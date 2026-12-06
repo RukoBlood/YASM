@@ -18,6 +18,11 @@ void main() {
     vec4 position = vec4(Position, 1.0);
     vec3 normal = Normal;
 
+    // NOTE: Normals use the linear part of the skinning matrix. This is exact
+    // for translation/rotation and uniform scale. The current unlit fragment
+    // shader does not consume normals, so no inverse-transpose normal basis is
+    // computed here; add one before introducing normal-based lighting if
+    // non-uniformly scaled joints must be supported.
     if (Skinned == 1) {
         float totalWeight = Weights.x + Weights.y + Weights.z + Weights.w;
         if (totalWeight > 0.000001) {
