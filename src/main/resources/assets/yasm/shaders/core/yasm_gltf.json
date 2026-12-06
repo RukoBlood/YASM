@@ -1,6 +1,6 @@
 {
-  "vertex": "yasm_gltf",
-  "fragment": "yasm_gltf",
+  "vertex": "yasm:yasm_gltf",
+  "fragment": "yasm:yasm_gltf",
   "samplers": [
     { "name": "Sampler0" }
   ],

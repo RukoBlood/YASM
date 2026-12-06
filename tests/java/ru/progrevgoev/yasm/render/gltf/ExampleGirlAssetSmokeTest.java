@@ -20,7 +20,7 @@ public final class ExampleGirlAssetSmokeTest {
         require(Files.isRegularFile(MODEL), "example girl model.gltf exists");
         require(Files.isRegularFile(MODEL_DIR.resolve("model.bin")),
                 "example girl model.bin exists");
-        require(Files.isRegularFile(MODEL_DIR.resolve("textures/Untitled.png")),
+        require(Files.isRegularFile(MODEL_DIR.resolve("textures/untitled.png")),
                 "example girl texture exists");
 
         de.javagl.jgltf.model.GltfModel parsed = new GltfModelReader().read(MODEL);

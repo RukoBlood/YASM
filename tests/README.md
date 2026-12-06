@@ -26,6 +26,7 @@ The normal `check` task depends on `runSmokeTests`, so `.\gradlew build
 | `Phase6SmokeTest` | Primitive packing modes, material/pass classification, transparent back-to-front depth sorting, the shared skin joint limit, palette buffer packing and PS1 pass configuration. |
 | `Phase7SmokeTest` | Runtime animation playback: clip selection, play/pause/resume/stop, seeking, speed, looping, completion, zero-duration clips and independent instance playback. |
 | `GltfAccessorFormatSmokeTest` | Accepted and rejected TEXCOORD_0 component formats, including signed normalized integers. |
+| `GltfShaderResourceSmokeTest` | Shader JSON program references are namespaced and resolve to existing `.vsh`/`.fsh` files under `assets/yasm`. |
 | `ExampleGirlAssetSmokeTest` | Parses the Blender-exported example girl fixture with jGLTF, resolves its external buffer and texture, and checks the skin stays within the renderer joint limit. |
 
 The tests build `GltfModel` instances directly, so they do not need asset files.
