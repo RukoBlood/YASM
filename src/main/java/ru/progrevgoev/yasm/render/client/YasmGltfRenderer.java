@@ -80,8 +80,11 @@ public final class YasmGltfRenderer implements AutoCloseable {
 
     /**
      * Draws all visible primitives of {@code instance}. The pose stack must
-     * already contain the model-to-view transform. The current projection matrix
-     * is used.
+     * contain the model-to-camera-relative transform (entity translation,
+     * rotation and scale). The camera rotation from
+     * {@link RenderSystem#getModelViewMatrix()} is prepended, matching vanilla
+     * entity rendering in 1.21, where level rendering keeps the view rotation
+     * outside the pose stack. The current projection matrix is used.
      */
     public void render(ModelInstance instance, PoseStack poseStack) {
         render(instance, poseStack, RenderSystem.getProjectionMatrix());
@@ -91,7 +94,7 @@ public final class YasmGltfRenderer implements AutoCloseable {
      * Draws all visible primitives of {@code instance}.
      *
      * @param instance   runtime model instance with pose and visibility state
-     * @param poseStack  transform from model space to view space
+     * @param poseStack  transform from model space to camera-relative space
      * @param projection current projection matrix
      */
     public void render(ModelInstance instance, PoseStack poseStack, Matrix4f projection) {
@@ -123,7 +126,8 @@ public final class YasmGltfRenderer implements AutoCloseable {
             return;
         }
 
-        Matrix4f baseModelView = new Matrix4f(poseStack.last().pose());
+        Matrix4f baseModelView = new Matrix4f(RenderSystem.getModelViewMatrix());
+        baseModelView.mul(poseStack.last().pose());
         QueuedFrame frame = renderQueue.build(instance, visible, baseModelView);
         if (frame.isEmpty()) {
             return;
