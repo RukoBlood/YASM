@@ -2,7 +2,9 @@
   "vertex": "yasm:yasm_gltf",
   "fragment": "yasm:yasm_gltf",
   "samplers": [
-    { "name": "Sampler0" }
+    { "name": "Sampler0" },
+    { "name": "Sampler1" },
+    { "name": "Sampler2" }
   ],
   "uniforms": [
     { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
@@ -11,6 +13,8 @@
     { "name": "AlphaCutoff", "type": "float", "count": 1, "values": [ 0.5 ] },
     { "name": "AlphaMode", "type": "int", "count": 1, "values": [ 0 ] },
     { "name": "Skinned", "type": "int", "count": 1, "values": [ 0 ] },
+    { "name": "LightCoord", "type": "int", "count": 1, "values": [ 15728880 ] },
+    { "name": "OverlayCoord", "type": "int", "count": 1, "values": [ 655360 ] },
     { "name": "SkinMatrices", "type": "matrix4x4", "count": 2048, "values": [ 0.0 ] }
   ]
 }

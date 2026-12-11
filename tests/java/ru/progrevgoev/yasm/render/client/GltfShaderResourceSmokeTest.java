@@ -1,10 +1,14 @@
 package ru.progrevgoev.yasm.render.client;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Guards the shader resource layout that {@code ShaderInstance} requires.
@@ -37,10 +41,35 @@ public final class GltfShaderResourceSmokeTest {
         String fragmentPath = fragment.substring(NAMESPACE.length());
         require(Files.isRegularFile(SHADER_DIR.resolve(vertexPath + ".vsh")),
                 "vertex program exists: " + vertexPath + ".vsh");
-        require(Files.isRegularFile(SHADER_DIR.resolve(fragmentPath + ".fsh")),
+        Path fragmentFile = SHADER_DIR.resolve(fragmentPath + ".fsh");
+        require(Files.isRegularFile(fragmentFile),
                 "fragment program exists: " + fragmentPath + ".fsh");
 
+        Set<String> samplers = names(json.getAsJsonArray("samplers"));
+        require(samplers.contains("Sampler0"), "model texture sampler is declared");
+        require(samplers.contains("Sampler1"), "overlay texture sampler is declared");
+        require(samplers.contains("Sampler2"), "lightmap sampler is declared");
+
+        Set<String> uniforms = names(json.getAsJsonArray("uniforms"));
+        require(uniforms.contains("LightCoord"), "packed light uniform is declared");
+        require(uniforms.contains("OverlayCoord"), "packed overlay uniform is declared");
+
+        String fragmentSource = Files.readString(fragmentFile);
+        require(fragmentSource.contains("texelFetch(Sampler1"),
+                "fragment shader samples the overlay texture");
+        require(fragmentSource.contains("texelFetch(Sampler2"),
+                "fragment shader samples the lightmap texture");
+
         System.out.println("glTF shader resource smoke test passed");
+    }
+
+    private static Set<String> names(JsonArray entries) {
+        require(entries != null, "shader JSON declares its entries");
+        Set<String> names = new HashSet<>();
+        for (JsonElement entry : entries) {
+            names.add(entry.getAsJsonObject().get("name").getAsString());
+        }
+        return names;
     }
 
     private static void require(boolean condition, String message) {

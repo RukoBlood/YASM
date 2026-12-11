@@ -5,7 +5,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.GlStateBackup;
@@ -87,7 +89,8 @@ public final class YasmGltfRenderer implements AutoCloseable {
      * outside the pose stack. The current projection matrix is used.
      */
     public void render(ModelInstance instance, PoseStack poseStack) {
-        render(instance, poseStack, RenderSystem.getProjectionMatrix());
+        render(instance, poseStack, RenderSystem.getProjectionMatrix(),
+                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
     }
 
     /**
@@ -98,6 +101,37 @@ public final class YasmGltfRenderer implements AutoCloseable {
      * @param projection current projection matrix
      */
     public void render(ModelInstance instance, PoseStack poseStack, Matrix4f projection) {
+        render(instance, poseStack, projection,
+                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+    }
+
+    /**
+     * Draws all visible primitives of {@code instance}, sampling the vanilla
+     * lightmap and overlay textures.
+     *
+     * @param instance     runtime model instance with pose and visibility state
+     * @param poseStack    transform from model space to camera-relative space
+     * @param packedLight  packed block/sky light coordinates
+     * @param overlayCoord packed overlay texture coordinates
+     */
+    public void render(ModelInstance instance, PoseStack poseStack, int packedLight,
+                       int overlayCoord) {
+        render(instance, poseStack, RenderSystem.getProjectionMatrix(),
+                packedLight, overlayCoord);
+    }
+
+    /**
+     * Draws all visible primitives of {@code instance}, sampling the vanilla
+     * lightmap and overlay textures.
+     *
+     * @param instance     runtime model instance with pose and visibility state
+     * @param poseStack    transform from model space to camera-relative space
+     * @param projection   current projection matrix
+     * @param packedLight  packed block/sky light coordinates
+     * @param overlayCoord packed overlay texture coordinates
+     */
+    public void render(ModelInstance instance, PoseStack poseStack, Matrix4f projection,
+                       int packedLight, int overlayCoord) {
         RenderSystem.assertOnRenderThread();
         Objects.requireNonNull(instance, "instance");
         Objects.requireNonNull(poseStack, "poseStack");
@@ -143,7 +177,22 @@ public final class YasmGltfRenderer implements AutoCloseable {
         GlStateBackup previousState = new GlStateBackup();
         RenderSystem.backupGlState(previousState);
 
+        Minecraft minecraft = Minecraft.getInstance();
+        boolean lightLayer = false;
+        boolean overlay = false;
+
         try {
+            // Bind the vanilla lightmap to texture unit 2 and the overlay
+            // texture to unit 1. ShaderInstance.setDefaultUniforms copies the
+            // global shader textures into Sampler1/Sampler2 before apply().
+            minecraft.gameRenderer.lightTexture().turnOnLightLayer();
+            lightLayer = true;
+            minecraft.gameRenderer.overlayTexture().setupOverlayColor();
+            overlay = true;
+
+            shader.safeGetUniform("LightCoord").set(packedLight);
+            shader.safeGetUniform("OverlayCoord").set(overlayCoord);
+
             drawPass(shader, instance, gpuModel, white, frame.opaque(),
                     RenderPass.OPAQUE, baseModelView, projection);
             drawPass(shader, instance, gpuModel, white, frame.mask(),
@@ -151,6 +200,12 @@ public final class YasmGltfRenderer implements AutoCloseable {
             drawPass(shader, instance, gpuModel, white, frame.blend(),
                     RenderPass.BLEND, baseModelView, projection);
         } finally {
+            if (overlay) {
+                minecraft.gameRenderer.overlayTexture().teardownOverlayColor();
+            }
+            if (lightLayer) {
+                minecraft.gameRenderer.lightTexture().turnOffLightLayer();
+            }
             RenderSystem.restoreGlState(previousState);
         }
     }

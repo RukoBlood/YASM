@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
@@ -26,6 +27,9 @@ public final class GirlEntityRenderer<T extends EntityGirl> extends EntityRender
     private static final ResourceLocation FALLBACK_TEXTURE =
             ResourceLocation.withDefaultNamespace("textures/misc/unknown_pack.png");
 
+    /** Vanilla {@code LivingEntityRenderer.getFlipDegrees} default. */
+    private static final float DEATH_TILT_DEGREES = 90.0F;
+
     public GirlEntityRenderer(EntityRendererProvider.Context context) {
         super(context);
     }
@@ -39,10 +43,25 @@ public final class GirlEntityRenderer<T extends EntityGirl> extends EntityRender
             poseStack.pushPose();
             try {
                 float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
-                poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
                 float scale = entity.getScale();
                 poseStack.scale(scale, scale, scale);
-                manager.renderer().render(instance, poseStack);
+                poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+
+                // Mirror vanilla LivingEntityRenderer.setupRotations: dead
+                // living entities tip sideways around their facing axis. The
+                // sign is inverted because this model faces +Z while vanilla
+                // models face -Z, so model-local axes are rotated 180 degrees.
+                if (entity.deathTime > 0) {
+                    float tilt = ((float) entity.deathTime + partialTick - 1.0F) / 20.0F * 1.6F;
+                    tilt = Mth.sqrt(tilt);
+                    if (tilt > 1.0F) {
+                        tilt = 1.0F;
+                    }
+                    poseStack.mulPose(Axis.ZP.rotationDegrees(-tilt * DEATH_TILT_DEGREES));
+                }
+
+                int overlayCoord = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
+                manager.renderer().render(instance, poseStack, packedLight, overlayCoord);
             } finally {
                 poseStack.popPose();
             }
