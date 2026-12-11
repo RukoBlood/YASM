@@ -10,7 +10,7 @@ This file is a starting inventory, not a substitute for reviewing the exact arti
 
 ## Release checklist
 
-- [ ] Run `gradle printRuntimeDependencies`.
+- [x] Run `gradle printRuntimeDependencies`.
 - [ ] Inspect the license of every direct and transitive runtime dependency.
 - [ ] Check whether any dependency bundles additional libraries.
 - [ ] Include required LICENSE / NOTICE texts in the distributed artifact or accompanying notices.

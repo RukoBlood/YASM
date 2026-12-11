@@ -2,7 +2,7 @@
 
 **Yet Another ... Mod** — a Minecraft 1.21.1 / NeoForge mod.
 
-**Current State:** Mod skeleton with Custom Renderer implemented.
+**Current State:** Buggy prototype. GLTF parser works pretty fine as of current state (skeletal animation not tested, but model rendering and textures works fine).
 
 ## About
 
