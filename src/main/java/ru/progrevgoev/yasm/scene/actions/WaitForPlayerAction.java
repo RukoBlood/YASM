@@ -1,8 +1,9 @@
 package ru.progrevgoev.yasm.scene.actions;
 
+import ru.progrevgoev.yasm.interfaces.ISceneAction;
 import ru.progrevgoev.yasm.scene.SceneContext;
 
-public final class WaitForPlayerAction implements SceneAction {
+public final class WaitForPlayerAction implements ISceneAction {
     private final double distance;
     public WaitForPlayerAction(double distance) { this.distance = distance; }
     @Override public void tick(SceneContext context) {

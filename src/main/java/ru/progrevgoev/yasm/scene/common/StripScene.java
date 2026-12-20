@@ -5,7 +5,11 @@ import ru.progrevgoev.yasm.Main;
 import ru.progrevgoev.yasm.interfaces.IScene;
 import ru.progrevgoev.yasm.scene.SceneContext;
 
-/** Shared scene implementation placeholder. Character-specific animation/material IDs belong in model config. */
+/** Shared scene implementation placeholder. Character-specific animation/material IDs belong in model config.
+ * <p>
+ *     In strip scene, girl should do 360, and in the middle of the animation clothes should dissapear.
+ * </p>
+ */
 public final class StripScene implements IScene {
     private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Main.MOD_ID, "common/strip");
 

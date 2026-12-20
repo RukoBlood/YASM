@@ -5,7 +5,10 @@ import ru.progrevgoev.yasm.entity.EntityGirl;
 
 import java.util.EnumSet;
 
-/** TODO: implement owner/target selection and path navigation. */
+/** TODO: implement owner/target selection and path navigation.
+ *
+ *  Follow player goal. Girl follows player.
+ */
 public final class GoalFollowPlayer extends Goal {
     private final EntityGirl girl;
     private final double speed;

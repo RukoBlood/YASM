@@ -53,8 +53,7 @@ public final class PrimitivePacker {
 
     private static PackedPrimitive.Mode modeOf(int gltfMode) {
         return switch (gltfMode) {
-            case 1 -> PackedPrimitive.Mode.LINES;
-            case 2 -> PackedPrimitive.Mode.LINES;
+            case 1, 2 -> PackedPrimitive.Mode.LINES;
             case 3 -> PackedPrimitive.Mode.LINE_STRIP;
             case 4 -> PackedPrimitive.Mode.TRIANGLES;
             case 5 -> PackedPrimitive.Mode.TRIANGLE_STRIP;

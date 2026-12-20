@@ -7,8 +7,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import ru.progrevgoev.yasm.Main;
 
 public final class ModItems {
-    public static final DeferredRegister.Items ITEMS =
-            DeferredRegister.createItems(Main.MOD_ID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Main.MOD_ID);
 
     public static final DeferredItem<DeferredSpawnEggItem> EXAMPLE_GIRL_SPAWN_EGG =
             ITEMS.register("example_girl_spawn_egg", () -> new DeferredSpawnEggItem(

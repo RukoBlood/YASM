@@ -1,8 +1,8 @@
 # YASM
 
-**Yet Another ... Mod** — a Minecraft 1.21.1 / NeoForge mod.
+**Yet Another ... Mod** — a Minecraft 1.21.1 / NeoForge mod. Powered by GLuTenFreak renderer.
 
-**Current State:** Buggy prototype. GLTF parser works pretty fine as of current state (skeletal animation not tested, but model rendering and textures works fine).
+**Current State:** Early prototype. GLTF parser works pretty fine as of current state (skeletal animation not tested, but model rendering and textures works fine).
 
 ## About
 

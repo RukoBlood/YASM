@@ -1,8 +1,9 @@
 package ru.progrevgoev.yasm.scene.actions;
 
+import ru.progrevgoev.yasm.interfaces.ISceneAction;
 import ru.progrevgoev.yasm.scene.SceneContext;
 
-public final class SetMaterialVisibilityAction implements SceneAction {
+public final class SetMaterialVisibilityAction implements ISceneAction {
     private final String materialOrGroup;
     private final boolean visible;
     public SetMaterialVisibilityAction(String materialOrGroup, boolean visible) {

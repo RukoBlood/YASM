@@ -5,7 +5,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Bi-Directional Map. Can be useful. Code stolen from jenny mod.*/
+ * Bi-Directional Map. Can be useful. Code stolen from jenny mod.
+ */
 public class BiDirectionalMap<K, V> {
     private final HashMap<K, V> forwardMap = new HashMap<>();
     private final HashMap<V, K> reverseMap = new HashMap<>();

@@ -1,6 +1,7 @@
 package ru.progrevgoev.yasm.ai.goals;
 
 import net.minecraft.world.entity.ai.goal.Goal;
+import ru.progrevgoev.yasm.ai.BehaviorMode;
 import ru.progrevgoev.yasm.entity.EntityGirl;
 
 import java.util.EnumSet;
@@ -16,7 +17,7 @@ public final class GoalStay extends Goal {
 
     @Override
     public boolean canUse() {
-        return girl.getBehaviorMode() == ru.progrevgoev.yasm.ai.BehaviorMode.STAY;
+        return girl.getBehaviorMode() == BehaviorMode.STAY;
     }
 
     @Override
