@@ -17,7 +17,7 @@ characters.
 
 - [Project structure](docs/PROJECT_STRUCTURE.md)
 - [Model resource convention](docs/MODEL_RESOURCE_CONVENTION.md)
-- [glTF implementation notes](GLTF-Implementation-Notes.md)
+- [glTF implementation notes](docs/legacy/GLTF-Implementation-Notes.md)
 - [Legacy glTF plan](docs/legacy/GLTF-Plan.md)
 
 ## Licensing policy
