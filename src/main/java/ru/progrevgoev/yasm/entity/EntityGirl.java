@@ -1,6 +1,7 @@
 package ru.progrevgoev.yasm.entity;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
@@ -74,6 +75,18 @@ public abstract class EntityGirl extends PathfinderMob {
 
     public BehaviorMode getBehaviorMode() {
         return behaviorMode;
+    }
+
+    /**
+     * Short description shown in the girl's actions menu. The translation key
+     * is derived from the entity type's description id; subclasses can override
+     * this method if a more specific description is needed.
+     */
+    public Component getMenuDescription() {
+        return Component.translatableWithFallback(
+                this.getType().getDescriptionId() + ".description",
+                "A YASM companion."
+        );
     }
 
     public void setBehaviorMode(BehaviorMode behaviorMode) {

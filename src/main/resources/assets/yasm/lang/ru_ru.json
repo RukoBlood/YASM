@@ -1,5 +1,7 @@
 {
   "entity.yasm.example_girl": "Тестовая девушка",
   "entity.yasm.alice": "Алиса AI",
+  "entity.yasm.example_girl.description": "Тестовая героиня для проверки glTF-рендера YASM.",
+  "entity.yasm.alice.description": "Любопытная AI-компаньон, которая любит общаться и исследовать мир.",
   "item.yasm.example_girl_spawn_egg": "Яйцо призыва тестовой девушки"
 }

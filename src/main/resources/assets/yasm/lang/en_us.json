@@ -1,5 +1,7 @@
 {
   "entity.yasm.example_girl": "Example Girl",
   "entity.yasm.alice": "Alice AI",
+  "entity.yasm.example_girl.description": "A test character used to verify the YASM glTF renderer.",
+  "entity.yasm.alice.description": "A curious AI companion who likes to chat and explore.",
   "item.yasm.example_girl_spawn_egg": "Example Girl Spawn Egg"
 }
