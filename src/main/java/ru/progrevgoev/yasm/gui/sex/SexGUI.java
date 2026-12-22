@@ -8,7 +8,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 
 @OnlyIn(Dist.CLIENT)
-public class SexGUI {
+public final class SexGUI {
     public static boolean isVisible = false; //FLAG: is sex gui visible (False by default)
     public static double cumPercentage = 0.0; //VALUE: sex progress
 

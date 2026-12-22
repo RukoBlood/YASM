@@ -16,8 +16,6 @@ public final class ClientModEvents {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.EXAMPLE_GIRL.get(), GirlEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.ALICE.get(), GirlEntityRenderer::new);
-
-        //TODO: check if `GirlEntityRenderer::new` behaves the same as `context -> new GirlEntityRenderer<>(context)` lambda
     }
 
     @SubscribeEvent
