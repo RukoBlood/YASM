@@ -10,7 +10,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import ru.progrevgoev.yasm.command.YasmDebugCommand;
 import ru.progrevgoev.yasm.entity.EntityGirl;
+import ru.progrevgoev.yasm.render.client.BoneDebugRenderer;
 import ru.progrevgoev.yasm.render.instance.ModelInstance;
 
 /**
@@ -62,6 +64,10 @@ public final class GirlEntityRenderer<T extends EntityGirl> extends EntityRender
 
                 int overlayCoord = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
                 manager.renderer().render(instance, poseStack, packedLight, overlayCoord);
+
+                if (YasmDebugCommand.showBones()) {
+                    BoneDebugRenderer.render(instance, poseStack, bufferSource);
+                }
             } finally {
                 poseStack.popPose();
             }

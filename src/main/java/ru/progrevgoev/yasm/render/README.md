@@ -63,7 +63,7 @@ overrides are per `ModelInstance` state.
 | `render/instance/` | Runtime instance tying model, pose, animation and visibility together | `ModelInstance` |
 | `render/mesh/` | CPU packing of primitive attributes for the GPU format | `PrimitivePacker`, `PackedPrimitive` |
 | `render/batch/` | Material resolution, pass classification, draw ordering | `MaterialBinding`, `RenderPass`, `QueuedPrimitive`, `QueuedFrame`, `RenderQueue` |
-| `render/client/` | Client-only GPU resources, shader registration and drawing | `YasmGltfRenderer`, `GpuModel`, `GpuPrimitive`, `GpuTexture`, `GltfVertexFormat`, `YasmShaders`, `YasmShaderRegistration` |
+| `render/client/` | Client-only GPU resources, shader registration and drawing | `YasmGltfRenderer`, `GpuModel`, `GpuPrimitive`, `GpuTexture`, `GltfVertexFormat`, `YasmShaders`, `YasmShaderRegistration`, `BoneDebugRenderer` |
 | `render/player/` | Prototype player model parts visibility (not wired into rendering yet) | `PlayerModel`, `PlayerModelPartsVisibilityState` |
 
 ## Model loading (`render/gltf`)
@@ -367,6 +367,20 @@ by `ClientModEvents`) connects the renderer to Minecraft:
   renderer behavior such as name tags; YASM binds glTF textures directly, so
   `getTextureLocation` only supplies a fallback location for code paths that
   query it.
+
+### Debug bone overlay
+
+`command/YasmDebugCommand` registers the client-only command:
+
+```text
+/yasmdebug showbones true|false
+```
+
+When enabled, `GirlEntityRenderer` calls `render/client/BoneDebugRenderer`.
+It draws every skin joint as a colored octahedron from the joint to each child
+joint (leaf joints get a short bone along local `+Y`), using a golden-angle
+hue per bone and a depth-test-disabled pass so the skeleton stays visible inside
+the model. The overlay follows pose, animation, entity scale and death tilt.
 
 ## PS1 rendering configuration
 
