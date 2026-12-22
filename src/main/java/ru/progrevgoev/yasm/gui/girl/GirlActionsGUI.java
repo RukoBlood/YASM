@@ -1,6 +1,7 @@
 package ru.progrevgoev.yasm.gui.girl;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -25,10 +26,23 @@ import java.util.Objects;
  * in the bottom-left corner, and special-action buttons in the bottom-right
  * corner. All actions are stubs for now: they close the menu and print a
  * developer notice to chat. Escape closes the menu.</p>
+ *
+ * <p>The world remains visible without blur or dimming. On open, the profile
+ * card slides in from the left while the action buttons slide in from their
+ * respective screen edges using an ease-out curve.</p>
  */
 @OnlyIn(Dist.CLIENT)
 public final class GirlActionsGUI extends Screen {
     public static final String STUB_MESSAGE = "<Developer of YASM>: not implemented yet, STUB";
+
+    private static final int SLIDE_DURATION_MS = 300;
+    private static final long PROFILE_DELAY_MS = 0L;
+    private static final long FOLLOW_DELAY_MS = 40L;
+    private static final long BE_FREE_DELAY_MS = 75L;
+    private static final long STRIP_DELAY_MS = 55L;
+    private static final long ACTION_1_DELAY_MS = 90L;
+    private static final long ACTION_2_DELAY_MS = 125L;
+    private static final float SLIDE_OFFSCREEN_BUFFER = 24.0F;
 
     private static final int BUTTON_HEIGHT = 20;
     private static final int BUTTON_GAP = 6;
@@ -63,6 +77,7 @@ public final class GirlActionsGUI extends Screen {
     private int profileY;
     private int profileWidth;
     private int profileHeight;
+    private long animationStartMillis = -1L;
 
     public GirlActionsGUI(EntityGirl girl) {
         super(Objects.requireNonNull(girl, "girl").getName());
@@ -73,6 +88,10 @@ public final class GirlActionsGUI extends Screen {
 
     @Override
     protected void init() {
+        if (this.animationStartMillis < 0L) {
+            this.animationStartMillis = Util.getMillis();
+        }
+
         int margin = Mth.clamp(this.width / 32, 10, 20);
         int columnGap = Mth.clamp(this.width / 24, 10, 24);
         int columnWidth = Mth.clamp(
@@ -88,11 +107,13 @@ public final class GirlActionsGUI extends Screen {
         this.addRenderableWidget(new MenuButton(
                 leftX, followY, columnWidth, BUTTON_HEIGHT,
                 Component.literal("Follow me/Stay"), BEHAVIOR_ACCENT,
+                true, FOLLOW_DELAY_MS,
                 button -> this.runStubAction()
         ));
         this.addRenderableWidget(new MenuButton(
                 leftX, bottomY, columnWidth, BUTTON_HEIGHT,
                 Component.literal("Be free"), FREE_ACCENT,
+                true, BE_FREE_DELAY_MS,
                 button -> this.runStubAction()
         ));
 
@@ -102,16 +123,19 @@ public final class GirlActionsGUI extends Screen {
         this.addRenderableWidget(new MenuButton(
                 rightX, stripY, columnWidth, BUTTON_HEIGHT,
                 Component.literal("Strip"), SPECIAL_ACCENT,
+                false, STRIP_DELAY_MS,
                 button -> this.runStubAction()
         ));
         this.addRenderableWidget(new MenuButton(
                 rightX, action1Y, columnWidth, BUTTON_HEIGHT,
                 Component.literal("action 1"), SPECIAL_ACCENT,
+                false, ACTION_1_DELAY_MS,
                 button -> this.runStubAction()
         ));
         this.addRenderableWidget(new MenuButton(
                 rightX, action2Y, columnWidth, BUTTON_HEIGHT,
                 Component.literal("action 2"), SPECIAL_ACCENT,
+                false, ACTION_2_DELAY_MS,
                 button -> this.runStubAction()
         ));
 
@@ -147,20 +171,68 @@ public final class GirlActionsGUI extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.fillGradient(0, 0, this.width, this.height, 0x40101018, 0x99080810);
+        // Intentionally empty: keep the world fully visible without blur or dimming.
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics, mouseX, mouseY, partialTick);
-        this.renderProfile(graphics);
+        long now = Util.getMillis();
+        this.updateButtonAnimations(now);
+        this.renderProfile(graphics, now);
         for (Renderable renderable : this.renderables) {
             renderable.render(graphics, mouseX, mouseY, partialTick);
         }
     }
 
-    private void renderProfile(GuiGraphics graphics) {
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        this.updateButtonAnimations(Util.getMillis());
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private void updateButtonAnimations(long now) {
+        for (Renderable renderable : this.renderables) {
+            if (renderable instanceof MenuButton menuButton) {
+                menuButton.updateSlide(now, this.width, this.animationStartMillis);
+            }
+        }
+    }
+
+    private static float computeSlideProgress(long startMillis, long now, long delayMs) {
+        if (startMillis < 0L) {
+            return 1.0F;
+        }
+        long elapsed = now - startMillis - delayMs;
+        if (elapsed <= 0L) {
+            return 0.0F;
+        }
+        if (elapsed >= SLIDE_DURATION_MS) {
+            return 1.0F;
+        }
+        return easeOutCubic((float) elapsed / SLIDE_DURATION_MS);
+    }
+
+    private static float easeOutCubic(float t) {
+        float clamped = Mth.clamp(t, 0.0F, 1.0F);
+        float inverse = 1.0F - clamped;
+        return 1.0F - inverse * inverse * inverse;
+    }
+
+    private static float leftSlideOffset(float progress, int baseX, int width) {
+        return -(baseX + width + SLIDE_OFFSCREEN_BUFFER) * (1.0F - progress);
+    }
+
+    private static float rightSlideOffset(float progress, int screenWidth, int baseX) {
+        return (screenWidth - baseX + SLIDE_OFFSCREEN_BUFFER) * (1.0F - progress);
+    }
+
+    private void renderProfile(GuiGraphics graphics, long now) {
+        float progress = computeSlideProgress(this.animationStartMillis, now, PROFILE_DELAY_MS);
+        float slideOffset = leftSlideOffset(progress, this.profileX, this.profileWidth);
+
+        graphics.pose().pushPose();
+        graphics.pose().translate(slideOffset, 0.0F, 0.0F);
+
         int left = this.profileX;
         int top = this.profileY;
         int right = left + this.profileWidth;
@@ -186,6 +258,8 @@ public final class GirlActionsGUI extends Screen {
             graphics.drawString(this.font, line, textX, textY, TEXT_SECONDARY, false);
             textY += this.font.lineHeight + 1;
         }
+
+        graphics.pose().popPose();
     }
 
     private void runStubAction() {
@@ -218,12 +292,27 @@ public final class GirlActionsGUI extends Screen {
      * and click sounds.
      */
     private static final class MenuButton extends Button {
+        private final int baseX;
+        private final boolean slideFromLeft;
+        private final long animationDelayMs;
         private final int accentColor;
 
         private MenuButton(int x, int y, int width, int height, Component message,
-                           int accentColor, Button.OnPress onPress) {
+                           int accentColor, boolean slideFromLeft, long animationDelayMs,
+                           Button.OnPress onPress) {
             super(x, y, width, height, message, onPress, Button.DEFAULT_NARRATION);
+            this.baseX = x;
+            this.slideFromLeft = slideFromLeft;
+            this.animationDelayMs = animationDelayMs;
             this.accentColor = accentColor;
+        }
+
+        private void updateSlide(long now, int screenWidth, long startMillis) {
+            float progress = computeSlideProgress(startMillis, now, this.animationDelayMs);
+            float offset = this.slideFromLeft
+                    ? leftSlideOffset(progress, this.baseX, this.getWidth())
+                    : rightSlideOffset(progress, screenWidth, this.baseX);
+            this.setX(Math.round(this.baseX + offset));
         }
 
         @Override
