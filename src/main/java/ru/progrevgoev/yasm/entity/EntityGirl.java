@@ -2,6 +2,9 @@ package ru.progrevgoev.yasm.entity;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
@@ -21,8 +24,12 @@ import ru.progrevgoev.yasm.scene.SceneManager;
 import java.util.Objects;
 
 public abstract class EntityGirl extends PathfinderMob {
+    private static final EntityDataAccessor<String> DATA_BEHAVIOR_MODE = SynchedEntityData.defineId(
+            EntityGirl.class,
+            EntityDataSerializers.STRING
+    );
+
     private final SceneManager sceneManager = new SceneManager(this);
-    private BehaviorMode behaviorMode = BehaviorMode.FOLLOW;
 
     public boolean isAnchored; //FLAG: is girl anchored to bed.
     public static boolean hasSexWithPlayer; //FLAG: is girl having sex with player
@@ -37,6 +44,12 @@ public abstract class EntityGirl extends PathfinderMob {
                 .add(Attributes.MAX_HEALTH, 20.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.25D)
                 .add(Attributes.FOLLOW_RANGE, 24.0D);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_BEHAVIOR_MODE, BehaviorMode.FOLLOW.name());
     }
 
     @Override
@@ -63,14 +76,14 @@ public abstract class EntityGirl extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putString("YasmBehavior", behaviorMode.name());
+        tag.putString("YasmBehavior", this.getBehaviorMode().name());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("YasmBehavior")) {
-            behaviorMode = BehaviorMode.fromId(tag.getString("YasmBehavior"));
+            this.setBehaviorMode(BehaviorMode.fromId(tag.getString("YasmBehavior")));
         }
     }
 
@@ -79,7 +92,7 @@ public abstract class EntityGirl extends PathfinderMob {
     }
 
     public BehaviorMode getBehaviorMode() {
-        return behaviorMode;
+        return BehaviorMode.fromId(this.entityData.get(DATA_BEHAVIOR_MODE));
     }
 
     /**
@@ -96,14 +109,14 @@ public abstract class EntityGirl extends PathfinderMob {
 
     public void setBehaviorMode(BehaviorMode behaviorMode) {
         BehaviorMode newMode = Objects.requireNonNull(behaviorMode, "behaviorMode");
-        if (this.behaviorMode == newMode) {
+        if (this.getBehaviorMode() == newMode) {
             return;
         }
-        this.behaviorMode = newMode;
+        this.entityData.set(DATA_BEHAVIOR_MODE, newMode.name());
         if (!this.level().isClientSide) {
             // Mode-gated goals stop themselves on the next selector tick; stop
             // the current path immediately so a stale path cannot keep moving
-            // the girl after switching to STAY or AUTONOMOUS.
+            // the girl after switching modes.
             this.getNavigation().stop();
         }
     }

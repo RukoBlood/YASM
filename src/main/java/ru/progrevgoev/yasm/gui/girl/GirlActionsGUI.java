@@ -12,7 +12,10 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.network.PacketDistributor;
+import ru.progrevgoev.yasm.ai.BehaviorMode;
 import ru.progrevgoev.yasm.entity.EntityGirl;
+import ru.progrevgoev.yasm.network.SetBehaviorModePayload;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +27,8 @@ import java.util.Objects;
  * <p>The menu is opened client-side by right-clicking a girl. It shows the
  * girl's name and short description in the top-left corner, behaviour buttons
  * in the bottom-left corner, and special-action buttons in the bottom-right
- * corner. All actions are stubs for now: they close the menu and print a
+ * corner. The behaviour buttons request a server-side mode change for the
+ * girl. Special actions are still stubs: they close the menu and print a
  * developer notice to chat. Escape closes the menu.</p>
  *
  * <p>The world remains visible without blur or dimming. On open, the profile
@@ -108,13 +112,13 @@ public final class GirlActionsGUI extends Screen {
                 leftX, followY, columnWidth, BUTTON_HEIGHT,
                 Component.literal("Follow me/Stay"), BEHAVIOR_ACCENT,
                 true, FOLLOW_DELAY_MS,
-                button -> this.runStubAction()
+                button -> this.toggleFollowStay()
         ));
         this.addRenderableWidget(new MenuButton(
                 leftX, bottomY, columnWidth, BUTTON_HEIGHT,
                 Component.literal("Be free"), FREE_ACCENT,
                 true, BE_FREE_DELAY_MS,
-                button -> this.runStubAction()
+                button -> this.sendBehaviorMode(BehaviorMode.AUTONOMOUS)
         ));
 
         int action2Y = bottomY;
@@ -260,6 +264,24 @@ public final class GirlActionsGUI extends Screen {
         }
 
         graphics.pose().popPose();
+    }
+
+    private void toggleFollowStay() {
+        BehaviorMode current = this.girl.getBehaviorMode();
+        BehaviorMode next = current == BehaviorMode.FOLLOW
+                ? BehaviorMode.STAY
+                : BehaviorMode.FOLLOW;
+        this.sendBehaviorMode(next);
+    }
+
+    private void sendBehaviorMode(BehaviorMode mode) {
+        Minecraft minecraft = this.minecraft;
+        if (minecraft == null || minecraft.player == null || minecraft.getConnection() == null) {
+            return;
+        }
+
+        this.onClose();
+        PacketDistributor.sendToServer(new SetBehaviorModePayload(this.girl.getId(), mode));
     }
 
     private void runStubAction() {
