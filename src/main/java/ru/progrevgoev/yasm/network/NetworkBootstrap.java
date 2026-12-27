@@ -7,6 +7,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import ru.progrevgoev.yasm.ai.BehaviorMode;
 import ru.progrevgoev.yasm.entity.EntityGirl;
 
 /** Register CustomPacketPayload types and handlers here. Keep all gameplay validation server-side. */
@@ -23,13 +24,13 @@ public final class NetworkBootstrap {
     private static void onRegisterPayloadHandlers(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
         registrar.playToServer(
-                SetBehaviorModePayload.TYPE,
-                SetBehaviorModePayload.STREAM_CODEC,
-                NetworkBootstrap::handleSetBehaviorMode
+                GirlBehaviorActionPayload.TYPE,
+                GirlBehaviorActionPayload.STREAM_CODEC,
+                NetworkBootstrap::handleGirlBehaviorAction
         );
     }
 
-    private static void handleSetBehaviorMode(SetBehaviorModePayload payload, IPayloadContext context) {
+    private static void handleGirlBehaviorAction(GirlBehaviorActionPayload payload, IPayloadContext context) {
         if (!(context.player() instanceof ServerPlayer player)) {
             return;
         }
@@ -43,6 +44,13 @@ public final class NetworkBootstrap {
             return;
         }
 
-        girl.setBehaviorMode(payload.mode());
+        BehaviorMode current = girl.getBehaviorMode();
+        BehaviorMode next = switch (payload.action()) {
+            case TOGGLE_FOLLOW_STAY -> current == BehaviorMode.FOLLOW
+                    ? BehaviorMode.STAY
+                    : BehaviorMode.FOLLOW;
+            case AUTONOMOUS -> BehaviorMode.AUTONOMOUS;
+        };
+        girl.setBehaviorMode(next);
     }
 }

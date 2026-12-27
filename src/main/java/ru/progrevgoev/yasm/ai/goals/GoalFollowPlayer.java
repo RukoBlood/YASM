@@ -17,11 +17,12 @@ import java.util.Objects;
  *
  * <p>The goal uses distance hysteresis: it starts when the player moves farther
  * than {@code startDistance} and stops once the girl is within
- * {@code stopDistance}. The path is recalculated periodically while the player
- * moves.</p>
+ * {@code stopDistance}. The path is recalculated periodically and immediately
+ * whenever the current path ends while the player keeps moving.</p>
  */
 public final class GoalFollowPlayer extends Goal {
-    private static final int REPATH_INTERVAL_TICKS = 10;
+    private static final int REPATH_INTERVAL_TICKS = 5;
+    private static final double TARGET_MOVE_REPATH_SQR = 1.0D;
 
     private final EntityGirl girl;
     private final double speed;
@@ -31,6 +32,9 @@ public final class GoalFollowPlayer extends Goal {
     @Nullable
     private Player target;
     private int repathTicks;
+    private double lastPathX;
+    private double lastPathY;
+    private double lastPathZ;
 
     public GoalFollowPlayer(EntityGirl girl, double speed, float startDistance, float stopDistance) {
         this.girl = Objects.requireNonNull(girl, "girl");
@@ -112,7 +116,8 @@ public final class GoalFollowPlayer extends Goal {
                 (float) this.girl.getMaxHeadXRot()
         );
 
-        if (--this.repathTicks <= 0) {
+        boolean pathFinished = this.girl.getNavigation().isDone();
+        if (--this.repathTicks <= 0 || (pathFinished && this.targetMovedSinceLastPath())) {
             this.repathToTarget();
         }
     }
@@ -123,6 +128,17 @@ public final class GoalFollowPlayer extends Goal {
         }
         this.girl.getNavigation().moveTo(this.target, this.speed);
         this.repathTicks = this.adjustedTickDelay(REPATH_INTERVAL_TICKS);
+        this.lastPathX = this.target.getX();
+        this.lastPathY = this.target.getY();
+        this.lastPathZ = this.target.getZ();
+    }
+
+    private boolean targetMovedSinceLastPath() {
+        if (this.target == null) {
+            return false;
+        }
+        return this.target.position().distanceToSqr(this.lastPathX, this.lastPathY, this.lastPathZ)
+                > TARGET_MOVE_REPATH_SQR;
     }
 
     @Nullable

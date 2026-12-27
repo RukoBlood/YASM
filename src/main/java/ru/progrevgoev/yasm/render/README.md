@@ -382,6 +382,19 @@ joint (leaf joints get a short bone along local `+Y`), using a golden-angle
 hue per bone and a depth-test-disabled pass so the skeleton stays visible inside
 the model. The overlay follows pose, animation, entity scale and death tilt.
 
+### Debug behavior state
+
+`command/YasmDebugCommand` also registers:
+
+```text
+/yasmdebug showbehaviorstate true|false
+```
+
+When enabled, every `EntityGirl` name tag is rendered (even for unnamed girls)
+with the synchronized `BehaviorMode` appended, for example `Example Girl
+[FOLLOW]`. The state is color-coded: `FOLLOW` aqua, `STAY` gold and
+`AUTONOMOUS` green.
+
 ## PS1 rendering configuration
 
 `Ps1RenderConfig` is a record with one option, `nearestFiltering`, and two

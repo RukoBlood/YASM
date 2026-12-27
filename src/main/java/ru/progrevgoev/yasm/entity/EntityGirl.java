@@ -59,7 +59,7 @@ public abstract class EntityGirl extends PathfinderMob {
         // added later without changing the spawnable entity.
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(2, new GoalStay(this));
-        this.goalSelector.addGoal(3, new GoalFollowPlayer(this, 1.0D, 10.0F, 3.0F));
+        this.goalSelector.addGoal(3, new GoalFollowPlayer(this, 1.2D, 3.0F, 2.5F));
         this.goalSelector.addGoal(5, new GoalFreeRoam(this, 1.0D));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
