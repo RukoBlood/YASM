@@ -1,11 +1,11 @@
 package ru.progrevgoev.yasm.ai;
 
 /**
- * Girls behaviour modes.
+ * Girls behavior modes.
  * <p>
  *     Follow - Follows players.
  *     Stay - Stays at exact position.
- *     Autonomous - Standard mod behaviour.
+ *     Autonomous - Standard mod behavior.
  * </p>
  *
  */
@@ -18,7 +18,8 @@ public enum BehaviorMode {
         try {
             return valueOf(id);
         } catch (IllegalArgumentException exception) {
-            return FOLLOW; //why the fuck it returns FOLLOW as fallback. It should return AUTONOMOUS.
+            //return FOLLOW; //why the fuck it returns FOLLOW as fallback. It should return AUTONOMOUS.
+            return AUTONOMOUS;
         }
     }
 }
