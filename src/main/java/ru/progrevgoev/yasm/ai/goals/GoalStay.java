@@ -5,28 +5,37 @@ import ru.progrevgoev.yasm.ai.BehaviorMode;
 import ru.progrevgoev.yasm.entity.EntityGirl;
 
 import java.util.EnumSet;
+import java.util.Objects;
 
-/** Stub for the STAY behavior. */
+/**
+ * Holds the girl at her current position while she is in
+ * {@link BehaviorMode#STAY} mode.
+ */
 public final class GoalStay extends Goal {
     private final EntityGirl girl;
 
     public GoalStay(EntityGirl girl) {
-        this.girl = girl;
-        setFlags(EnumSet.of(Flag.MOVE));
+        this.girl = Objects.requireNonNull(girl, "girl");
+        this.setFlags(EnumSet.of(Flag.MOVE));
     }
 
     @Override
     public boolean canUse() {
-        return girl.getBehaviorMode() == BehaviorMode.STAY;
+        return this.girl.getBehaviorMode() == BehaviorMode.STAY;
     }
 
     @Override
     public boolean canContinueToUse() {
-        return canUse();
+        return this.girl.getBehaviorMode() == BehaviorMode.STAY;
+    }
+
+    @Override
+    public void start() {
+        this.girl.getNavigation().stop();
     }
 
     @Override
     public void tick() {
-        girl.getNavigation().stop();
+        this.girl.getNavigation().stop();
     }
 }
