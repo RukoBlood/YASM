@@ -1,22 +1,25 @@
-# Vibe Coding / Вайбкодинг
+# Vibe Coding Policy / Политика вайбкодинга
 
 ## English
 
-### Policy
+### Overview
 
-Vibe coding is **fully allowed** and is not condemned. This project itself was
-written with its help.
+Vibe coding is **fully permitted** in this project and is not discouraged.
+YASM itself was developed with the assistance of vibe coding.
 
-However, everything produced by vibe coding must be **verified manually in the
-game**. Do not assume that code builds, works, or looks right just because an
-AI wrote it — run the mod and check the result yourself.
+Permitting vibe coding does not reduce quality expectations: every change
+produced with its help must be **manually verified in-game** before it is
+considered complete. A successful build or a plausible-looking implementation
+is not sufficient evidence that a feature works as intended.
 
-### How this mod was made
+### Development provenance
 
-YASM was made with **DeepSeek V4.1 Flash 1214** and earlier models, used through
-**OpenCode**.
+YASM was developed using **DeepSeek V4.1 Flash 1214** and earlier models,
+accessed through **OpenCode**.
 
 ### Recommended models
+
+The following models are recommended for work on this project:
 
 - DeepSeek
 - ChatGPT 6+
@@ -24,33 +27,36 @@ YASM was made with **DeepSeek V4.1 Flash 1214** and earlier models, used through
 
 ### Claude policy
 
-This project is **not** "No-Claude". Using Claude is fully allowed.
+This project is **not** "No-Claude". The use of Claude is fully permitted.
 
 ---
 
 ## Русский
 
-### Политика
+### Общие положения
 
-Вайбкодинг **полностью разрешён** и не осуждается. Этот проект сам был написан
-с его помощью.
+Вайбкодинг **полностью разрешён** в этом проекте и не осуждается.
+Сам YASM разрабатывался с использованием вайбкодинга.
 
-Однако всё, что создано вайбкодингом, должно быть **проверено вручную в игре**.
-Не считайте, что код собирается, работает или выглядит правильно только потому,
-что его написал ИИ — запустите мод и проверьте результат сами.
+Разрешение вайбкодинга не снижает требований к качеству: каждое изменение,
+созданное с его помощью, должно быть **проверено вручную в игре**, прежде чем
+считаться завершённым. Успешная сборка или правдоподобная на вид реализация не
+являются достаточным подтверждением того, что функция работает как задумано.
 
-### Какая модель использовалась
+### История разработки
 
-YASM сделан с помощью **DeepSeek V4.1 Flash 1214** и более ранних моделей,
-использовался через **OpenCode**.
+YASM разрабатывался с использованием **DeepSeek V4.1 Flash 1214** и более ранних
+моделей через **OpenCode**.
 
 ### Рекомендуемые модели
+
+Для работы над проектом рекомендуются следующие модели:
 
 - DeepSeek
 - ChatGPT 6+
 - Claude Opus / Sonnet 5.5+
 
-### Политика по отношению к Claude
+### Политика в отношении Claude
 
 Этот проект **не** является "No-Claude". Использование Claude полностью
 разрешено.
