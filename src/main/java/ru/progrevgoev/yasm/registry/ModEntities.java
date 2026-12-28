@@ -16,7 +16,7 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<EntityExampleGirl>> EXAMPLE_GIRL =
             ENTITY_TYPES.register("example_girl", () -> EntityType.Builder
                     .of(EntityExampleGirl::new, MobCategory.CREATURE)
-                    .sized(0.6F, 1.8F)
+                    .sized(2F, 4F) // width, height.
                     .clientTrackingRange(8)
                     .build("example_girl"));
 
